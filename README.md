@@ -19,18 +19,8 @@ On a phone, use the bar at the top: the arrows move through the eight steps and 
 | 7. A month after the exam | `#month` | **After-Exam Check-in** |
 | 8. The next batch starts ahead | `#next` | **Senior Handover** |
 
-## Put it online with Vercel
 
-1. In Vercel choose **Add New > Project** and import this repository.
-2. Framework preset: **Other**. Leave the build settings empty.
-3. Under **Environment Variables** add `GEMINI_API_KEY` with a key from [Google AI Studio](https://aistudio.google.com/apikey).
-4. Press **Deploy**.
 
-Without a key the whole story still works, and answers are checked on the device.
-With a key, Gemini handles voice answers, grading, chat, new topics, deeper slide explanations, your own board photos and checking your own file.
-Never put the key in this repository.
-
-Optional: `GEMINI_MODEL` picks another model. The default is `gemini-3.8-flash`, with `gemini-3.5-flash-lite` as a backup.
 
 ## Files
 
