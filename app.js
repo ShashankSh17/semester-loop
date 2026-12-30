@@ -1,6 +1,8 @@
 import { COURSE, SOURCES, CONCEPTS, CASE, ASSIGNMENT, QUESTIONS, GROUP, SCENES, dayOf } from './data.js';
 import { freshMemory, taught, strength, minsLeft, clock, practise, hm, gradeOffline, plan, qById } from './engine.js';
 import { ICONS, I } from './icons.js';
+import { install } from './views.js';
+import { SPACE, PAPERS, SQ, TODAY } from './class.js';
 
 const $ = s => document.querySelector(s);
 $('#sprite').innerHTML = `<svg>${ICONS}</svg>`;
@@ -11,7 +13,8 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'], dm = ([m, d]) => `${d} $
 const cName = id => CONCEPTS.find(c => c.id === id);
 const cite = c => { const x = typeof c === 'string' ? (c === 'case' ? CASE : cName(c)) : c; return x ? `<button class="cite" data-a="slide" data-v="${x.id}" aria-label="Open slide ${x.slide}">${x.src === 'case' ? 'Case note' : `Slide ${x.slide}`}</button>` : ''; };
 
-const blank = () => ({ scene: 'join', joined: false, mem: freshMemory(), bank: [], done: {}, flags: {}, group: GROUP.people.map(p => [...p.can]), hours: 4, held: null, view: 'home', tab: 'chat', chat: [], mine: [], fix: '', lang: 'Hinglish', filter: 'All' });
+const blank = () => ({ scene: 'setup', joined: false, mem: freshMemory(), bank: [], done: {}, flags: {}, group: GROUP.people.map(p => [...p.can]), hours: 4, held: null, view: 'home', tab: 'class', chat: [], mine: [], fix: '', lang: 'Hinglish', filter: 'All', setup: false, su: 0, dr: 0, bd: 0, bx: null, bq: false, topic: null, deep: null, hin: false, stuck: {}, extra: [], seen: {}, caught: false, sqd: {}, cut: false, sq: 'check', taught: false, run: null, sent: false });
+const L = {};
 let S = blank(), hs = null, live = false, sound = false, rec = null;
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const scene = () => SCENES.find(s => s.id === S.scene), day = () => scene().day;
@@ -37,66 +40,71 @@ function saveAnswer(q, hits, said, exam) {
   return true;
 }
 function seedViva() {
-  if (S.flags.viva) return; S.flags.viva = true; const d = SCENES[1].day;
-  ['a1', 'a2', 'a3', 'a4', 't1'].forEach((id, i) => { const q = qById(id); practise(S.mem, q.c, d, i !== 0); saveAnswer(q, q.pts.map(() => true), q.say.join(' ')); S.bank[0].when = SCENES[1].when; });
+  if (S.flags.viva) return; S.flags.viva = true; const d = SCENES[3].day;
+  ['a1', 'a2', 'a3', 'a4', 't1'].forEach((id, i) => { const q = qById(id); practise(S.mem, q.c, d, i !== 0); saveAnswer(q, q.pts.map(() => true), q.say.join(' ')); S.bank[0].when = SCENES[3].when; });
 }
 function seedExam() {
-  if (S.flags.exam) return; S.flags.exam = true; const d = SCENES[3].day;
+  if (S.flags.exam) return; S.flags.exam = true; const d = SCENES[5].day;
   plan(S.mem, d, 240, S.done).go.forEach((b, i) => { const first = i % 3 !== 1; practise(S.mem, b.c.id, d, first); if (!first) practise(S.mem, b.c.id, d + .5, true); S.done[b.c.id] = 1; });
 }
 function jump(id) {
   const n = SCENES.findIndex(s => s.id === id), cur = SCENES.findIndex(s => s.id === S.scene);
   if (n < cur) { const keep = { lang: S.lang }; S = { ...blank(), ...keep }; }
   S.scene = id; hs = null; stopMic(); closeSheet(); $('#toast').classList.remove('on');
-  if (n >= 1) S.joined = true; if (n >= 2) seedViva(); if (n >= 4) seedExam();
-  S.view = 'home'; S.tab = n >= 1 ? 'studio' : 'chat'; draw();
+  if (n >= 1) S.setup = true; if (n >= 3 || n === 7) S.joined = true; if (n >= 3) { S.caught = true; S.bd = 2; S.bq = true; }
+  if (n >= 4) seedViva(); if (n >= 6) seedExam();
+  S.view = 'home'; S.tab = n >= 3 ? 'studio' : 'class'; draw();
 }
 
 /* ---------- pieces ---------- */
 const top = (t, x = '') => `<header class="top line"><button class="icn" data-a="back" aria-label="Back">${I('back')}</button><h1>${esc(t)}</h1>${x || `<button class="icn" data-a="demo" data-v="Sharing works as it does today" aria-label="Share">${I('share')}</button><button class="icn" data-a="account" aria-label="More">${I('more')}</button>`}</header>`;
 const feat = (a, t, ic, name, sub, v = '') => `<button class="feat ${t}" data-a="${a}" data-v="${v}">${I(ic, 27)}<div><b>${name}</b><small>${sub}</small></div>${NEW}</button>`;
-const nav = () => `<nav class="nav">${[['sources', 'src', 'Sources'], ['chat', 'chat', 'Chat'], ['studio', 'wand', 'Studio']].map(([k, i, l]) => `<button data-a="tab" data-v="${k}" class="${S.tab === k ? 'on' : ''}" ${S.tab === k ? 'aria-current="page"' : ''}>${I(S.tab === k ? i + 'On' : i, 25)}${l}</button>`).join('')}</nav>`;
+const nav = () => `<nav class="nav">${[['class', 'today', 'Class'], ['sources', 'src', 'Sources'], ['chat', 'chat', 'Chat'], ['studio', 'wand', 'Studio']].map(([k, i, l]) => `<button data-a="tab" data-v="${k}" class="${S.tab === k ? 'on' : ''}" ${S.tab === k ? 'aria-current="page"' : ''}>${I(S.tab === k && k !== 'class' ? i + 'On' : i, 25)}${l}</button>`).join('')}</nav>`;
 const fabs = l => `<div class="fabs"><button class="fab" data-a="demo" data-v="Camera notes work as they do today" aria-label="Camera">${I('camera')}</button><button class="fab" data-a="demo" data-v="The recorder works as it does today" aria-label="Record">${I('mic')}</button><button class="fab w" data-a="create">${I('add', 21)}${l}</button></div>`;
 
 /* ---------- screens ---------- */
 const V = {
   home() {
-    const s = scene(), card = {
-      join: S.joined ? '' : `<button class="feat t1" data-a="invite">${I('group', 27)}<div><b>${COURSE.cr} shared a class notebook</b><small>${COURSE.title} · ${COURSE.section}</small></div>${NEW}</button>`,
-      viva: `<button class="feat t1" data-a="open" data-v="studio">${I('voice', 27)}<div><b>Viva tomorrow, 10:00</b><small>Your Maggi assignment hasn't been checked yet</small></div>${NEW}</button>`,
-      group: `<button class="feat t2" data-a="open" data-v="studio">${I('group', 27)}<div><b>Group PPT on Thursday</b><small>You can't explain Pricing or the launch plan yet</small></div>${NEW}</button>`,
-      exam: `<button class="feat t1" data-a="open" data-v="studio">${I('night', 27)}<div><b>Marketing test tomorrow, 10:00</b><small>You'd need about ${hm(clock(S.mem, day()))} to be ready</small></div>${NEW}</button>`,
-      month: `<button class="feat t5" data-a="interview">${I('work', 27)}<div><b>Internship interview on Friday</b><small>Sales, snack brand. 3 questions from Marketing, no hints</small></div>${NEW}</button>`
-    }[s.id];
-    const n = SOURCES.filter(x => dayOf(...x.on) < day()).length;
-    return `<div class="brand"><div><h1>Gemini Notebook</h1><small>Concept prototype · Team BlueRock</small></div><button class="av" data-a="account" aria-label="Account and story">A</button></div>
+    const c = (t, a, v, ic, h, p) => `<button class="feat ${t}" data-a="${a}" data-v="${v}">${I(ic, 27)}<div><b>${h}</b><small>${p}</small></div>${NEW}</button>`, d = clock(S.mem, day());
+    const card = {
+      setup: S.setup ? '' : c('t1', 'setup', '', 'cal', 'Start your class notebook', 'You\'re the class rep of B.Com, Section B'),
+      drop: c('t1', 'drop', '', 'share', '6 new things in the class group', 'Send them to the class notebook together'),
+      today: S.joined ? c('t1', 'open', 'class', 'today', 'You missed Marketing today', '3 topics. Catch up in about 6 minutes') : c('t1', 'invite', '', 'group', 'Riddhi invited you to B.Com, Section B', 'All six subjects, in one class notebook'),
+      viva: c('t1', 'open', 'studio', 'voice', 'Viva tomorrow, 10:00', 'Your Maggi assignment hasn\'t been checked yet'),
+      group: c('t2', 'squad', '', 'group', 'Group presentation on Thursday', '4 things in your PPT need fixing'),
+      exam: c('t1', 'open', 'studio', 'night', 'Marketing end-term tomorrow, 10:00', `You'd need about ${hm(d)} to be ready`),
+      month: c('t5', 'interview', '', 'history', 'After-Exam Check-in', 'A month since Marketing. 3 questions, no hints'),
+      next: c('t5', 'handover', '', 'handover', 'Your semester is over', 'Pass the class notebook to your juniors')
+    }[S.scene], cls = S.scene === 'setup' ? S.setup : L.isCR() || S.joined;
+    return `<div class="brand"><div><h1>Gemini Notebook</h1><small>Concept prototype · Team BlueRock</small></div><button class="av" data-a="account" aria-label="Account and story">${L.isCR() ? 'R' : 'A'}</button></div>
     <div class="chips">${['All', 'My notebooks', 'Shared', 'Downloaded'].map(c => `<button class="${S.filter === c ? 'on' : ''}" data-a="filter" data-v="${c}">${c}</button>`).join('')}</div>
     <div class="scroll">${card}
-    ${S.joined && S.filter !== 'Downloaded' && S.filter !== 'My notebooks' ? `<button class="nb" data-a="open" data-v="chat"><span class="em">${COURSE.emoji}</span><div><b>${COURSE.title}</b><small>${n} class sources • Shared by ${COURSE.cr}</small></div><span class="rd">${I('wand', 22)}</span></button>` : ''}
-    ${S.filter === 'All' || S.filter === 'My notebooks' ? S.mine.map(m => `<button class="nb" style="background:var(--t2)" data-a="demo" data-v="Class link copied. Share it on your class group."><span class="em">🎓</span><div><b>${esc(m)}</b><small>Class notebook • You are the CR</small></div></button>`).join('') + `<button class="nb" style="background:var(--t3)" data-a="demo" data-v="Sample notebook. Open Principles of Marketing instead."><span class="em">📒</span><div><b>Business Statistics</b><small>3 sources • 2 days ago</small></div></button>` : ''}
+    ${cls && S.filter !== 'Downloaded' && S.filter !== 'My notebooks' ? `<button class="nb" data-a="space"><span class="em">🎓</span><div><b>${SPACE.name}</b><small>Class notebook • 6 subjects • ${SPACE.members} students</small></div><span class="rd">${I('people', 22)}</span></button>` : ''}
+    ${S.filter === 'All' || S.filter === 'My notebooks' ? S.mine.map(m => `<button class="nb" style="background:var(--t2)" data-a="demo" data-v="Class link copied. Share it on your class group."><span class="em">🎓</span><div><b>${esc(m)}</b><small>Class notebook • You are the CR</small></div></button>`).join('') + `<button class="nb" style="background:var(--t3)" data-a="demo" data-v="A personal notebook, as it works today"><span class="em">📒</span><div><b>Spoken English</b><small>3 sources • 2 days ago</small></div></button>` : ''}
     ${S.filter === 'Downloaded' ? `<p class="mut" style="text-align:center;padding:60px 30px">Notebooks with downloaded studio content will be available here</p>` : ''}</div>${fabs('Create New')}`;
   },
   nb() {
     const n = SOURCES.filter(x => dayOf(...x.on) < day());
     const body = {
-      sources: () => `<div class="scroll"><p class="lab">From your class ${NEW}</p><p class="sm mut" style="margin:-4px 4px 6px">Added once by ${COURSE.cr}, the class representative. ${COURSE.members} students have it.</p>
-        ${n.map(s => `<div style="display:flex;align-items:center;gap:8px"><button class="src" data-a="source" data-v="${s.id}">${I('pdf', 25)}<div><b>${s.name}</b><small>${s.by} · ${dm(s.on)}</small></div></button>${s.missed && S.scene === 'viva' && !S.flags.catch ? `<button class="pill f" data-a="missed">Missed it?</button>` : ''}</div>`).join('')}
-        <p class="lab">Only you can see</p>
-        ${S.scene === 'join' ? '' : `<button class="src" data-a="check">${I('pdf', 25)}<div><b>${ASSIGNMENT.name}</b><small>Added by you</small></div></button>`}
-        <button class="src" data-a="bank" style="color:inherit"><span style="color:var(--acc)">${I('note', 25)}</span><div><b>My answers</b><small>${S.bank.length} saved in exam English</small></div></button></div>${fabs('Add a source')}`,
+      class: () => L.classTab(),
+      sources: () => `<div class="scroll"><p class="lab">From your class ${NEW}</p><p class="sm mut" style="margin:-4px 4px 6px">Added once by your class reps. Tap a file, then tap any line to have it explained.</p>
+        ${n.map(s => `<div style="display:flex;align-items:center;gap:8px"><button class="src" data-a="slide" data-v="${s.id === 'case' ? 'case' : CONCEPTS.find(c => c.src === s.id).id}">${I('pdf', 25)}<div><b>${s.name}</b><small>${s.by} · ${dm(s.on)}</small></div></button></div>`).join('')}
+        ${n.some(x => x.id === 'u3') ? L.shelf() : ''}${L.isCR() ? '' : `<p class="lab">Only you can see</p>`}
+        ${['setup', 'drop', 'today'].includes(S.scene) ? '' : `<button class="src" data-a="check">${I('pdf', 25)}<div><b>${ASSIGNMENT.name}</b><small>Added by you</small></div></button>`}
+        ${L.isCR() ? '' : `<button class="src" data-a="bank" style="color:inherit"><span style="color:var(--acc)">${I('note', 25)}</span><div><b>My answers</b><small>${S.bank.length} saved in exam English</small></div></button>`}</div>${fabs('Add a source')}`,
       chat: () => `<div class="scroll" id="chat"><div style="font-size:52px;line-height:1.2;padding-top:20px">${COURSE.emoji}</div><h2 style="font-size:29px;font-weight:400;letter-spacing:-.5px;line-height:1.25;margin:10px 0 8px">${COURSE.title}</h2><p style="margin-bottom:14px">${n.length} sources</p><p style="font-size:16.5px;line-height:1.65">${md(COURSE.about)}</p>
         <div class="chips" style="padding:16px 0 4px;gap:8px">${['Who decides a brand\'s position?', 'Why did lab tests matter for Maggi?', 'What is the 4 Ps idea?'].map(q => `<button style="background:var(--bg2);border-radius:14px;font-size:14px;padding:11px 14px" data-a="askchip" data-v="${esc(q)}">${q}</button>`).join('')}</div>
-        ${S.chat.map(m => m.me ? `<div class="said" style="margin-top:16px">${esc(m.t)}</div>` : m.wait ? `<p class="mut" style="padding:8px 0">Reviewing the content <span class="dots"><i></i><i></i><i></i></span></p>` : `<div style="font-size:16px;line-height:1.65;padding:4px 0 8px">${md(m.t)} ${m.cites.map(cite).join('')}</div>${m.q ? `<button class="pill f" data-a="hotq" data-v="${m.q}">${I('voice', 19)}Ask me about this ${NEW}</button>` : ''}`).join('')}
+        ${S.chat.map(m => m.me ? `<div class="said" style="margin-top:16px">${esc(m.t)}</div>` : m.wait ? `<p class="mut" style="padding:8px 0">Reviewing the content <span class="dots"><i></i><i></i><i></i></span></p>` : `<div style="font-size:16px;line-height:1.65;padding:4px 0 8px">${m.hold ? `<b>Quick think first.</b> ${esc(m.hold)}` : `${md(m.t)} ${m.cites.map(cite).join('')}`}</div>${m.hold ? `<div style="display:flex;gap:8px"><button class="pill f" data-a="hotq" data-v="${m.q}">${I('voice', 19)}I'll try</button><button class="pill" data-a="reveal">Show me</button></div>` : m.q ? `<button class="pill f" data-a="hotq" data-v="${m.q}">${I('voice', 19)}Ask me about this ${NEW}</button>` : ''}`).join('')}
         <p class="mut" style="text-align:center;font-size:12px;padding-top:18px">Answers can be inaccurate, so double-check</p></div>
         <form class="composer" data-f="chat"><input name="q" placeholder="Ask ${n.length} sources…" aria-label="Ask your sources" autocomplete="off" maxlength="600"><div class="r"><button class="rnd go" aria-label="Send">${I('send', 21)}</button></div></form>`,
       studio: () => { const left = clock(S.mem, day()); const ex = S.scene === 'exam';
         const f = [
-          ['hot', 't1', 'voice', 'Hot Seat', S.flags.viva && S.scene === 'viva' ? 'Done. Go again any time' : 'Get asked about your own assignment'],
+          ['hot', 't1', 'voice', 'Viva Simulator', S.flags.viva && S.scene === 'viva' ? 'Done. Go again any time' : 'Get asked about your own assignment'],
+          ['squad', 't2', 'group', 'Squad Teach-Back', 'Get your group presentation ready'],
+          ['papers', 't4', 'paper', 'Paper Decoder', '4 past papers matched to your slides'],
           ['night', 't5', 'night', 'Night-Before Plan', 'Tell it your hours. It tests, then fixes'],
-          ['group', 't2', 'group', 'Group Hot Seat', 'Can each of you explain the whole PPT?'],
-          ['bank', 't4', 'note', 'Answer Bank', S.bank.length ? `${S.bank.length} answers in your words, in exam English` : 'Speak Hinglish, keep it in exam English'],
-          ['clock', 't6', 'time', 'Exam-Night Clock', `If the exam were tomorrow: ${hm(left)}`]];
-        if (ex) f.unshift(f.splice(1, 1)[0]); if (S.scene === 'group') f.unshift(f.splice(2, 1)[0]);
+          ['clock', 't6', 'meter', 'Memory Meter', `If the exam were tomorrow: ${hm(left)}`]];
+        if (ex) f.unshift(...f.splice(2, 2));
         return `<div class="scroll"><p class="lab">Get ready</p>${f.map(x => feat(...x)).join('')}<p class="lab">Generate new</p><div class="grid">${[['t1', 'audio', 'Audio Overview'], ['t2', 'video', 'Video Overview'], ['t3', 'deck', 'Slide Deck'], ['t4', 'cards', 'Flashcards'], ['t5', 'quiz', 'Quiz'], ['t6', 'info', 'Infographic'], ['t3', 'report', 'Reports']].map(([t, i, l]) => `<button class="tile ${t}" data-a="demo" data-v="${l} already exists in the app, so it isn't rebuilt here">${I(i)}${l}</button>`).join('')}</div></div>`; }
     }[S.tab]();
     return top(COURSE.title) + body + nav();
@@ -105,20 +113,20 @@ const V = {
     const f = ASSIGNMENT.paras.flat(), a = f.filter(x => x.flag === 'ask').length, fixed = Boolean(S.fix);
     return top('File check', ' ') + `<div class="scroll" style="padding-top:14px">${fixed ? '<div class="box ok"><h3>Nothing clashes with your class material</h3><p class="sm">You corrected 1 line.</p></div>' : '<div class="box bad"><h3>1 line clashes with your class material</h3><p class="sm">Tap the red line to see both side by side.</p></div>'}<div class="box warn"><h3>${a} lines you're likely to be asked about</h3><p class="sm">Marked in yellow.</p></div>
       <h2 class="h3" style="margin:18px 0 10px">${ASSIGNMENT.title}</h2><div class="doc">${ASSIGNMENT.paras.map(p => `<p>${p.map(x => x.flag === 'clash' && fixed ? `<mark style="background:var(--okbg)">${esc(S.fix)}</mark>` : x.flag ? `<mark class="${x.flag}" ${x.flag === 'clash' ? 'data-a="clash" role="button" tabindex="0"' : ''}>${esc(x.t)}</mark>` : esc(x.t)).join('')}</p>`).join('')}</div>
-      <p class="sm mut" style="display:flex;gap:8px;padding-top:4px">${I('lock', 18)}<span>It never rewrites your work. You fix it, you defend it.</span></p></div><div class="foot"><button class="big" data-a="start">${I('voice', 22)}Start Hot Seat, 5 questions</button></div>`;
+      <p class="sm mut" style="display:flex;gap:8px;padding-top:4px">${I('lock', 18)}<span>It never rewrites your work. You fix it, you defend it.</span></p></div><div class="foot"><button class="big" data-a="start">${I('voice', 22)}Start the viva, 5 questions</button></div>`;
   },
   hot() {
     const q = hs.set[hs.i], solo = q.from === 'throwback' || q.from === 'interview', end = hs.phase === 'end', all = hs.hits.every(Boolean);
-    const head = { group: 'Group Hot Seat', interview: 'Interview practice', class: hs.kind === 'block' ? 'Night-Before Plan' : 'Hot Seat' }[q.from] || 'Hot Seat';
-    const tag = { file: 'From your assignment', throwback: 'Throwback · no hints', group: `From ${q.owner}'s slide`, interview: 'No hints, no slides', class: q.c ? cName(q.c).name : 'Class you missed' }[q.from];
+    const head = { group: 'Squad Teach-Back', teach: 'Squad Teach-Back', interview: 'After-Exam Check-in', class: { block: 'Night-Before Plan', class: 'After-Class Recall', paper: 'Paper Decoder' }[hs.kind] || 'Your turn' }[q.from] || 'Viva Simulator';
+    const tag = { file: 'From your assignment', throwback: 'Throwback · no hints', group: `From ${q.owner}'s slide`, teach: 'Your slides, 1 to 3', interview: 'No hints, no slides', class: q.c ? cName(q.c).name : 'Class you missed' }[q.from];
     return `<header class="top"><button class="icn" data-a="quit" aria-label="Close">${I('close')}</button><h1>${head}</h1><button class="icn" data-a="sound" aria-label="${sound ? 'Turn voice off' : 'Read questions aloud'}">${I(sound ? 'vol' : 'mute')}</button></header>
       <div style="padding:0 17px 12px"><div class="bar"><i style="width:${(hs.i + (end ? 1 : 0)) / hs.set.length * 100}%"></i></div></div>
       <div class="scroll" id="hot"><p class="sm mut" style="margin-bottom:8px">${hs.set.length > 1 ? `Question ${hs.i + 1} of ${hs.set.length} · ` : ''}${tag}</p>
       ${q.line ? `<div class="box"><span class="doc" style="font-size:15px;line-height:1.6">“<mark class="ask">${esc(q.line)}</mark>”</span></div>` : ''}<p class="q">${esc(q.ask)}</p>
       ${hs.said.map((t, i) => `<div class="said">${esc(t)}</div>${hs.notes[i] || ''}`).join('')}
       ${hs.phase === 'busy' ? `<p class="mut">Listening to your answer <span class="dots"><i></i><i></i><i></i></span></p>` : ''}
-      ${end ? `<div class="box ${hs.own ? 'ok' : all ? 'acc' : 'warn'}"><h3>${hs.own ? 'You can defend this' : all ? `You got there with ${hs.hints} hint${hs.hints > 1 ? 's' : ''}` : solo ? 'Not there yet' : 'Look at this one again'}</h3>${q.pts.map((p, i) => `<div class="li sm">${I(hs.hits[i] ? 'ok' : 'warn', 19)}<span>${esc(hs.hits[i] ? p.got : p.ex)}</span></div>`).join('')}${q.c ? `<p class="sm" style="margin-top:8px">Check it: ${cite(q.c)}</p>` : ''}</div>
-        ${hs.exam && q.from !== 'group' ? `<div class="box ln"><p class="sm mut" style="display:flex;gap:7px;align-items:center;margin-bottom:4px">${I('note', 19)}Your points, in exam English</p><p>${esc(hs.exam)}</p></div>` : ''}` : ''}</div>
+      ${end ? `<div class="box ${hs.own ? 'ok' : all ? 'acc' : 'warn'}"><h3>${hs.own ? (q.from === 'teach' ? 'Clear. Your group can use this' : q.from === 'class' ? 'You\'ve got this one' : 'You can defend this') : all ? `You got there with ${hs.hints} hint${hs.hints > 1 ? 's' : ''}` : solo ? 'Not there yet' : 'Look at this one again'}</h3>${q.pts.map((p, i) => `<div class="li sm">${I(hs.hits[i] ? 'ok' : 'warn', 19)}<span>${esc(hs.hits[i] ? p.got : p.ex)}</span></div>`).join('')}${q.c ? `<p class="sm" style="margin-top:8px">Check it: ${cite(q.c)}</p>` : ''}</div>
+        ${hs.exam && !['group', 'teach'].includes(q.from) ? `<div class="box ln"><p class="sm mut" style="display:flex;gap:7px;align-items:center;margin-bottom:4px">${I('note', 19)}Your points, in exam English</p><p>${esc(hs.exam)}</p></div>` : ''}` : ''}</div>
       <div class="foot" style="${end ? '' : 'border:0;padding-bottom:22px'}">${end ? `<button class="big" data-a="next">${hs.i + 1 < hs.set.length ? 'Next question' : 'Finish'}</button>`
         : hs.typing ? `<form data-f="say"><textarea class="ans" name="t" maxlength="1500" placeholder="Answer in any language, the way you'd say it" aria-label="Your answer"></textarea><div class="row2" style="margin-top:10px"><button type="button" class="big o" data-a="typing">${I('mic', 21)}Speak</button><button class="big">Send</button></div></form>`
         : `<button class="mic ${rec ? 'on' : ''}" data-a="mic" ${hs.phase === 'busy' ? 'disabled' : ''} aria-label="${rec ? 'Stop and send' : 'Speak your answer'}">${I(rec ? 'stop' : 'micon', 34)}</button><p class="sm" style="text-align:center;margin:8px 0 10px">${rec ? 'Listening. Tap to stop' : `Tap and answer in ${S.lang}`}</p>
@@ -126,7 +134,7 @@ const V = {
   },
   result() {
     const r = hs.results, own = r.filter(x => x.own).length, after = clock(S.mem, day()), weak = r.filter(x => !x.own && x.q.from !== 'throwback'), saved = r.filter(x => x.saved).length;
-    return `<header class="top"><button class="icn" data-a="studio" aria-label="Close">${I('close')}</button><h1>Hot Seat</h1></header><div class="scroll"><div class="hero"><h2 style="font-size:30px">You can defend ${own} of ${r.length}</h2><p class="mut">without any help</p></div>
+    return `<header class="top"><button class="icn" data-a="studio" aria-label="Close">${I('close')}</button><h1>Viva Simulator</h1></header><div class="scroll"><div class="hero"><h2 style="font-size:30px">You can defend ${own} of ${r.length}</h2><p class="mut">without any help</p></div>
       ${r.map(x => `<div class="li" style="padding:7px 4px;border-bottom:1px solid var(--line)"><span style="color:${x.own ? 'var(--ok)' : 'var(--warn)'}">${I(x.own ? 'ok' : 'bulb', 21)}</span><span style="flex:1">${esc(x.q.c ? cName(x.q.c).name : x.q.line || x.q.ask)}</span><small class="mut">${x.own ? 'On your own' : x.all ? 'With a hint' : 'Not yet'}</small></div>`).join('')}
       ${hs.kind === 'file' ? `<button class="feat t6" data-a="clock" style="margin-top:16px">${I('time', 27)}<div><b>${hm(hs.before)} → ${hm(after)}</b><small>Time you'd need if the exam were tomorrow. It creeps back up as you forget.</small></div></button>` : ''}
       ${saved ? `<button class="feat t4" data-a="bank">${I('note', 27)}<div><b>${saved} answers saved</b><small>In your own words, in exam English</small></div></button>` : ''}
@@ -134,33 +142,25 @@ const V = {
   },
   clock() {
     const d = day(), t = taught(d), left = clock(S.mem, d), tot = t.reduce((s, c) => s + c.mins, 0), R = 92, C = 2 * Math.PI * R, p = 1 - left / tot;
-    return top('Exam-Night Clock', ' ') + `<div class="scroll" style="padding-top:12px"><div class="dial"><svg width="212" height="212" viewBox="0 0 212 212" aria-hidden="true"><circle cx="106" cy="106" r="${R}" fill="none" stroke="var(--line)" stroke-width="13"/><circle cx="106" cy="106" r="${R}" fill="none" stroke="var(--acc)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${Math.max(p * C, 1)} ${C}" transform="rotate(-90 106 106)"/></svg><div><b>${hm(left)}</b><span class="sm mut">if the exam<br>were tomorrow</span></div></div>
+    return top('Memory Meter', ' ') + `<div class="scroll" style="padding-top:12px"><div class="dial"><svg width="212" height="212" viewBox="0 0 212 212" aria-hidden="true"><circle cx="106" cy="106" r="${R}" fill="none" stroke="var(--line)" stroke-width="13"/><circle cx="106" cy="106" r="${R}" fill="none" stroke="var(--acc)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${Math.max(p * C, 1)} ${C}" transform="rotate(-90 106 106)"/></svg><div><b>${hm(left)}</b><span class="sm mut">if the exam<br>were tomorrow</span></div></div>
       <p class="sm mut" style="text-align:center;margin-bottom:12px">Answers you needed hints for count half.</p>
       ${t.map(c => [c, strength(S.mem, c, d)]).sort((a, b) => a[1] - b[1]).map(([c, s]) => `<div class="cn"><span>${c.name}</span><span class="bar"><i style="width:${s * 100}%"></i></span><em>${Math.max(1, Math.round(minsLeft(S.mem, c, d)))} min</em></div>`).join('')}
       <div class="box sm" style="margin-top:14px"><b>How it's worked out.</b> Each topic starts with the time to learn it from zero. It falls when you can recall the topic and rises as you forget, following published memory research. It's an estimate.</div></div>`;
   },
   bank() {
-    return top('Answer Bank', ' ') + `<div class="scroll" style="padding-top:12px">${S.bank.length ? `<p class="mut" style="margin:0 4px 12px">Your own points, cleaned up for the exam. It never adds a point you didn't make.</p>` + S.bank.map(b => `<div class="box ln"><p class="sm mut">${b.c ? cName(b.c).name + ' · ' : ''}${b.marks} marks · ${b.when}</p><h3 style="margin:3px 0 8px">${esc(b.ask)}</h3><p class="sm mut">You said</p><p class="sm" style="margin-bottom:8px">“${esc(b.said)}”</p><p class="sm mut">In exam English</p><p>${esc(b.ex)}</p>${b.left.length ? `<div class="box warn sm" style="margin:10px 0 0"><b>You left out:</b> ${b.left.map(esc).join(' ')}</div>` : ''}<div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="pill" data-a="copy" data-v="${b.id}">${I('copy', 18)}Copy</button>${b.c ? cite(b.c) : ''}</div></div>`).join('') : `<div class="hero" style="padding-top:80px"><span class="mut" style="display:inline-block">${I('note', 44)}</span><h2>Nothing here yet</h2><p class="mut">Answer aloud in a Hot Seat. Your points are saved here in exam English.</p></div>`}</div>`;
+    return top('My answers', ' ') + `<div class="scroll" style="padding-top:12px">${S.bank.length ? `<p class="mut" style="margin:0 4px 12px">Your own points, cleaned up for the exam. It never adds a point you didn't make.</p>` + S.bank.map(b => `<div class="box ln"><p class="sm mut">${b.c ? cName(b.c).name + ' · ' : ''}${b.marks} marks · ${b.when}</p><h3 style="margin:3px 0 8px">${esc(b.ask)}</h3><p class="sm mut">You said</p><p class="sm" style="margin-bottom:8px">“${esc(b.said)}”</p><p class="sm mut">In exam English</p><p>${esc(b.ex)}</p>${b.left.length ? `<div class="box warn sm" style="margin:10px 0 0"><b>You left out:</b> ${b.left.map(esc).join(' ')}</div>` : ''}<div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="pill" data-a="copy" data-v="${b.id}">${I('copy', 18)}Copy</button>${b.c ? cite(b.c) : ''}</div></div>`).join('') : `<div class="hero" style="padding-top:80px"><span class="mut" style="display:inline-block">${I('note', 44)}</span><h2>Nothing here yet</h2><p class="mut">Answer aloud in the Viva Simulator. Your points are saved here in exam English.</p></div>`}</div>`;
   },
   night() {
-    const d = day(), P = plan(S.mem, d, S.hours * 60 - Object.values(S.done).reduce((a, b) => a + (b > 1 ? b : 0), 0), S.done), need = clock(S.mem, d);
+    const d = day(), P = plan(S.mem, d, S.hours * 60 - Object.values(S.done).reduce((a, b) => a + (b > 1 ? b : 0), 0), S.done), need = [...P.go, ...P.skip].reduce((a, b) => a + b.cost, 0), have = S.hours * 60 - Object.values(S.done).reduce((a, b) => a + (b > 1 ? b : 0), 0);
     if (S.scene !== 'exam') return top('Night-Before Plan', ' ') + `<div class="scroll"><div class="hero" style="padding-top:60px"><span style="display:inline-block;color:var(--acc)">${I('night', 48)}</span><h2>No exam tomorrow</h2><p class="mut">This opens the night before. Your next Marketing test is on 5 April.</p></div><button class="big" data-a="jump" data-v="exam">Jump to 4 April</button></div>`;
     let t = 20 * 60 + 30 + Object.values(S.done).reduce((a, b) => a + (b > 1 ? b : 0), 0), run = 0; const fmt = m => `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(Math.round(m % 60)).padStart(2, '0')}`;
-    const rows = P.go.map(b => { let br = ''; if (run >= 70) { br = `<p class="sm mut" style="text-align:center;margin:2px 0 10px">${fmt(t)} · 10 minute break</p>`; t += 10; run = 0; } const h = `${br}<button class="blk" data-a="block" data-v="${b.c.id}"><time>${fmt(t)}</time><div><b>${b.c.name}</b><small class="mut">2 min test, then ${Math.round(b.left)} min to fix · ${b.c.marks} marks${S.bank.some(x => x.c === b.c.id) ? ' · your answer saved' : ''}</small></div>${I('next')}</button>`; t += b.cost; run += b.cost; return h; }).join('');
+    const rows = P.go.map(b => { let br = ''; if (run >= 70) { br = `<p class="sm mut" style="text-align:center;margin:2px 0 10px">${fmt(t)} · 10 minute break</p>`; t += 10; run = 0; } const h = `${br}<button class="blk" data-a="block" data-v="${b.c.id}"><time>${fmt(t)}</time><div><b>${b.c.name}</b><small class="mut">2 min test, ${Math.round(b.left)} min fix · ${PAPERS.marks[b.c.id].filter(Boolean).length} of 4 papers</small></div>${I('next')}</button>`; t += b.cost; run += b.cost; return h; }).join('');
     const dn = Object.keys(S.done).filter(k => S.done[k]);
     return top('Night-Before Plan', ' ') + `<div class="scroll" style="padding-top:14px"><label for="hrs" style="display:flex;align-items:baseline"><span style="flex:1">Hours you have tonight</span><b style="font-size:24px;font-weight:500">${S.hours} h</b></label><input type="range" id="hrs" min="1" max="7" step="0.5" value="${S.hours}">
-      <div class="box acc" style="margin-top:8px"><h3>${need <= S.hours * 60 ? 'You have enough time' : `Everything needs ${hm(need)}. You have ${hm(S.hours * 60)}`}</h3><p class="sm">${P.skip.length ? 'So start with the topics that earn the most marks for each minute.' : 'Weak topics come first.'} Lights out at ${fmt(t)}.</p></div>
+      <div class="box acc" style="margin-top:8px"><h3>${!P.skip.length ? 'You have enough time' : `You need ${hm(need)}. You have ${hm(have)}`}</h3><p class="sm">${P.skip.length ? 'So start with topics that past papers reward most for each minute.' : 'Weak topics come first.'} Lights out at ${fmt(t)}.</p></div>
       ${dn.map(k => `<div class="blk done"><time>${I('ok', 21)}</time><div><b>${cName(k).name}</b><small class="mut">Done tonight</small></div></div>`).join('')}${rows}
-      ${P.skip.length ? `<p class="lab">Only if there's time left</p>${P.skip.map(b => `<div class="cn"><span>${b.c.name}</span><em style="width:auto">${b.cost} min · ${b.c.marks} marks</em></div>`).join('')}` : ''}
+      ${P.skip.length ? `<p class="lab">Only if there's time left</p>${P.skip.map(b => `<div class="cn"><span>${b.c.name}</span><em style="width:auto">${b.cost} min · in ${PAPERS.marks[b.c.id].filter(Boolean).length} of 4 papers</em></div>`).join('')}` : ''}
       <div class="feat t1" style="margin-top:12px">${I('bell', 27)}<div><b>Morning re-ask, 9:15</b><small>Tonight's misses come back once more before you walk in</small></div></div></div>`;
-  },
-  group() {
-    const only = GROUP.parts.map((p, j) => S.group.filter((r, i) => i !== GROUP.people.findIndex(x => x.own === j) && r[j] >= 1).length);
-    const gaps = GROUP.parts.filter((_, j) => S.group[0][j] === 0);
-    return top('Group Hot Seat', ' ') + `<div class="scroll" style="padding-top:14px"><h2 class="h3">${GROUP.title}</h2><p class="mut sm" style="margin-bottom:14px">${GROUP.when} · one mark for all four of you</p>
-      <div class="mx"><span></span>${GROUP.parts.map(p => `<span class="mut">${p}</span>`).join('')}${GROUP.people.map((p, i) => `<span class="n">${p.n}</span>${S.group[i].map((v, j) => `<span class="c${v === 2 ? 2 : v ? 1 : 0}">${v === 2 ? 'Own part' : v ? 'Yes' : 'Not yet'}</span>`).join('')}`).join('')}</div>
-      <div class="box ${only.some(x => x < 1) ? 'warn' : 'acc'}" style="margin-top:14px"><h3>${gaps.length ? `You can't explain ${gaps.join(' or ')} yet` : 'You can now explain every part'}</h3><p class="sm">${gaps.length ? 'If the professor turns to you on those slides, the group loses the mark.' : 'Whoever the professor picks, you have an answer.'}</p></div>
-      <p class="sm mut" style="display:flex;gap:8px">${I('lock', 18)}<span>Only your group sees this. No scores and no ranking.</span></p></div><div class="foot"><div class="row2"><button class="big o" data-a="demo" data-v="Invite link copied">Invite</button><button class="big" data-a="groupgo">${gaps.length ? 'Ask me' : 'Again'}</button></div></div>`;
   },
   held() {
     const r = hs.results, k = r.filter(x => x.all).length;
@@ -174,20 +174,17 @@ const sheet = (h, full) => { const w = $('#sheet'); w.innerHTML = `<div class="s
 const closeSheet = () => { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; };
 const hd = t => `<div class="hd"><h2>${t}</h2><button class="icn" data-a="close" aria-label="Close">${I('close')}</button></div>`;
 const X = {
-  invite: () => sheet(hd('Join a class notebook') + `<div class="scroll"><div class="hero"><div class="em">${COURSE.emoji}</div><h2>${COURSE.title}</h2><p class="mut">${COURSE.section} · shared by ${COURSE.cr}, class representative</p></div>
-    <div class="box"><h3>Everyone in class gets</h3><div class="li sm">${I('check', 19)}<span>Every slide deck and case note, added once</span></div><div class="li sm">${I('check', 19)}<span>A 4-minute catch-up for a class you missed</span></div></div>
-    <div class="box acc"><h3 style="display:flex;gap:8px">${I('lock', 21)}Only you get</h3><p class="sm">Your assignments, your answers and your clock. ${COURSE.cr}, your classmates and your professor can't see them.</p></div></div><div class="foot"><button class="big" data-a="join">Join</button></div>`),
+  invite: () => sheet(hd('Join your class') + `<div class="scroll"><div class="hero"><div class="em">🎓</div><h2>${SPACE.name}</h2><p class="mut">Kept by Riddhi and Aman, your class reps · ${SPACE.members - 1} have joined</p></div>
+    <div class="box"><h3>Everyone in class gets</h3>${['Every file, in the right subject', 'Exam dates, deadlines and changes', 'What was taught each day, explained'].map(t => `<div class="li sm">${I('check', 19)}<span>${t}</span></div>`).join('')}</div>
+    <div class="box acc"><h3 style="display:flex;gap:8px">${I('lock', 21)}Only you get</h3><p class="sm">Your assignments, your answers and your Memory Meter. Your reps, classmates and professors can't see them, and doubts go without a name.</p></div></div><div class="foot"><button class="big" data-a="join">Join</button></div>`),
   create: () => sheet(`<div class="hd"><h2></h2><button class="icn" data-a="close" aria-label="Close">${I('close')}</button></div><div class="scroll"><button class="feat t1" data-a="crform">${I('school', 27)}<div><b>Class notebook</b><small>For class representatives. Add once, the whole class has it</small></div>${NEW}</button><p style="text-align:center;margin:18px 0 12px">Or upload your files</p>${[['pdf', 'PDF'], ['audio', 'Audio'], ['image', 'Image'], ['web', 'Website'], ['yt', 'YouTube'], ['paste', 'Copied text'], ['drive', 'Drive']].map(([i, l]) => `<button class="up" data-a="${l === 'PDF' || l === 'Copied text' ? 'ownfile' : 'demo'}" data-v="${l} works as it does today">${I(i)}${l}</button>`).join('')}</div>`, true),
   crform: () => sheet(hd('New class notebook') + `<form data-f="cr" style="display:contents"><div class="scroll"><label class="sm mut" for="crn">Course and section</label><input class="ans" style="min-height:0;margin:6px 0 16px" id="crn" name="n" maxlength="60" placeholder="Business Law, B.Com Section B"><div class="box"><div class="li">${I('check', 20)}<span>You add files. Classmates can read them.</span></div><div class="li">${I('check', 20)}<span>Each classmate's answers stay private, even from you.</span></div><div class="li">${I('check', 20)}<span>Your professor can remove a file or close the notebook.</span></div></div></div><div class="foot"><button class="big">Create and copy link</button></div></form>`),
-  hot: () => sheet(`<div class="hd"><h2></h2><button class="icn" data-a="close" aria-label="Close">${I('close')}</button></div><div class="scroll"><div class="hero" style="padding-top:0"><span class="rnd" style="margin:0 auto 6px;background:var(--accbg);color:var(--acc);width:58px;height:58px">${I('voice', 29)}</span><h2>Hot Seat</h2><p class="mut">They'll ask you, not the AI. Practise here first.</p></div>
+  hot: () => sheet(`<div class="hd"><h2></h2><button class="icn" data-a="close" aria-label="Close">${I('close')}</button></div><div class="scroll"><div class="hero" style="padding-top:0"><span class="rnd" style="margin:0 auto 6px;background:var(--accbg);color:var(--acc);width:58px;height:58px">${I('voice', 29)}</span><h2>Viva Simulator</h2><p class="mut">The professor will ask you, not the AI. Practise here first.</p></div>
     <p class="lab">What will you be asked about?</p><button class="src" data-a="check">${I('pdf', 26)}<div><b>${ASSIGNMENT.name}</b><small>Viva tomorrow, 10:00</small></div>${I('next')}</button><button class="src" data-a="ownfile"><span style="color:var(--acc)">${I('add', 26)}</span><div><b>Another file of yours</b><small>PDF or pasted text</small></div>${I('next')}</button>
     <p class="lab">Answer in</p><div style="display:flex;flex-wrap:wrap;gap:8px">${['Hinglish', 'English', 'Hindi', 'Bengali'].map(l => `<button class="pill ${S.lang === l ? 'f' : ''}" data-a="lang" data-v="${l}" aria-pressed="${S.lang === l}">${S.lang === l ? I('check', 18) : ''}${l}</button>`).join('')}</div></div><div class="foot"><button class="big" data-a="check">Check my file</button></div>`),
   ownfile: () => sheet(hd('Your own file') + (live ? `<form data-f="own" style="display:contents"><div class="scroll"><p class="mut" style="margin-bottom:12px">It picks four lines you're likely to be asked about. Nothing is stored.</p><label class="up" style="cursor:pointer">${I('pdf')}<span id="fn">Choose a PDF, up to 2.5 MB</span><input type="file" name="pdf" accept="application/pdf" hidden></label><p style="text-align:center;margin:4px 0 10px" class="mut">or paste the text</p><textarea class="ans" style="min-height:170px" name="t" maxlength="20000" aria-label="Paste your assignment"></textarea><p class="sm" id="ferr" style="color:var(--bad);min-height:22px" aria-live="polite"></p></div><div class="foot"><button class="big" id="ownbtn">Get my questions</button></div></form>`
     : `<div class="scroll"><div class="box warn"><h3>Live AI is off on this copy</h3><p class="sm">Checking a new file needs the Gemini key to be set. Arjun's assignment works fully without it.</p></div></div><div class="foot"><button class="big" data-a="check">Use Arjun's assignment</button></div>`)),
   clash: () => { const x = ASSIGNMENT.paras.flat().find(p => p.flag === 'clash'); sheet(hd('These two don\'t match') + `<div class="scroll"><p class="sm mut">You wrote</p><div class="box bad">“${esc(x.t)}”</div><p class="sm mut">Your class case note says</p><div class="box ok">${CASE.body[0]}<br>${CASE.body[2]}</div><form id="fixf" data-f="fix"><label for="fx">Correct the line yourself</label><textarea class="ans" id="fx" name="t" maxlength="160" style="margin-top:6px">${esc(x.t)}</textarea><p class="sm" id="fxe" style="color:var(--bad);min-height:22px" aria-live="polite"></p></form></div><div class="foot"><button class="big" form="fixf">Save my line</button></div>`); },
-  slide: id => { const c = id === 'case' ? CASE : cName(id); sheet(hd(c.name) + `<div class="scroll"><p class="sm mut" style="margin-bottom:10px">${SOURCES.find(s => s.id === c.src).name}${c.src === 'case' ? '' : ` · slide ${c.slide}`}</p>${c.body.map(b => `<div class="box">${esc(b)}</div>`).join('')}</div>`); },
-  source: id => { const list = id === 'case' ? [CASE] : CONCEPTS.filter(c => c.src === id); sheet(hd(SOURCES.find(s => s.id === id).name) + `<div class="scroll">${list.map(c => `<div class="box"><p class="sm mut">Slide ${c.slide}</p><h3 style="margin-bottom:6px">${c.name}</h3>${c.body.map(b => `<div class="li sm"><span>•</span><span>${esc(b)}</span></div>`).join('')}</div>`).join('')}</div>`, true); },
-  missed: () => sheet(hd('The class you missed, in 4 minutes') + `<div class="scroll"><p class="sm mut" style="margin-bottom:10px">Case note - Maggi 2015 · 23 Feb</p>${CASE.body.map(b => `<div class="box">${esc(b)}</div>`).join('')}<p class="mut">Now say it back in your own words. That's the part that sticks.</p></div><div class="foot"><button class="big" data-a="catch">${I('voice', 22)}Explain it back</button></div>`),
   account: () => sheet(hd('Story and settings') + `<div class="scroll"><p class="mut sm" style="margin-bottom:10px">Concept prototype by Team BlueRock for Product Decode 2026. Not a Google product. People and dates are made up.</p>${steps()}<p class="lab">Settings</p><div style="display:flex;flex-wrap:wrap;gap:8px">${tools()}</div><p class="sm mut" style="margin-top:14px">${live ? 'Live AI is on. Answers you give are sent to the Gemini API.' : 'Live AI is off. Answers are checked on this device.'}</p></div>`)
 };
 const steps = () => SCENES.map(s => `<button class="st blk ${s.id === S.scene ? 'on' : ''}" data-a="jump" data-v="${s.id}" ${s.id === S.scene ? 'aria-current="step"' : ''}><i style="font-style:normal">${s.n}</i><span><b>${s.title}</b><small class="mut">${s.when}</small></span></button>`).join('');
@@ -196,8 +193,8 @@ const tools = () => `<button class="pill" data-a="theme">${I(document.documentEl
 /* ---------- draw ---------- */
 function guide() {
   const s = scene();
-  $('#guide').innerHTML = `<h2>Semester Loop</h2><p>One student, one course, one semester.</p>${steps().replaceAll('st blk', 'st')}<div class="tools">${tools()}</div>`;
-  $('#notes').innerHTML = `<h3>${s.title}</h3><p>${s.what}</p><h4>Why it works</h4><p>${s.why}</p><h4>Try it</h4><p>${s.tryIt}</p><p class="fine">Concept prototype by Team BlueRock for Product Decode 2026. Not a Google product. Arjun, his class and the dates are made up; the Maggi facts are from news reports.<br>${live ? 'Live AI is on. Answers are sent to the Gemini API.' : 'Live AI is off. Answers are checked on this device.'}</p>`;
+  $('#guide').innerHTML = `<h2>Semester Loop</h2><p>One class, one semester, eight moments.</p>${steps().replaceAll('st blk', 'st')}<div class="tools">${tools()}</div>`;
+  $('#notes').innerHTML = `<h3>${s.title}</h3><p>${s.what}</p><h4>Why it works</h4><p>${s.why}</p><h4>Try it</h4><p>${s.tryIt}</p><p class="fine">Concept prototype by Team BlueRock for Product Decode 2026. Not a Google product. The class, files, past papers and dates are made up; the Maggi facts are from news reports.<br>${live ? 'Live AI is on. Answers are sent to the Gemini API.' : 'Live AI is off. Answers are checked on this device.'}</p>`;
   $('#status').innerHTML = `<span>${s.clock}</span><span class="bt"><i></i></span>`;
 }
 function draw(keep) {
@@ -210,7 +207,7 @@ let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classLi
 const bottom = id => requestAnimationFrame(() => { const e = $(id); if (e) e.scrollTo({ top: e.scrollHeight, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
 
 /* ---------- hot seat ---------- */
-function startHot(set, kind) { hs = { set, kind, i: 0, results: [], before: clock(S.mem, day()) }; openQ(); S.view = 'hot'; closeSheet(); draw(); speak(); }
+function startHot(set, kind) { const back = kind === 'slide' ? [S.view, S.tab] : null; hs = { set, kind, back, i: 0, results: [], before: clock(S.mem, day()) }; openQ(); S.view = 'hot'; closeSheet(); draw(); speak(); }
 function openQ() { Object.assign(hs, { phase: 'ask', hints: 0, said: [], notes: [], hits: hs.set[hs.i].pts.map(() => false), exam: '', typing: false, n: 0 }); }
 function speak() { try { speechSynthesis.cancel(); if (!sound) return; const u = new SpeechSynthesisUtterance(hs.set[hs.i].ask); u.lang = 'en-IN'; speechSynthesis.speak(u); } catch { /* no voice */ } }
 
@@ -226,7 +223,7 @@ async function answer(text) {
   if (all || solo || hs.hints >= 2) {
     hs.phase = 'end'; hs.own = all && hs.hints === 0;
     if (!hs.exam) hs.exam = q.pts.filter((_, i) => hs.hits[i]).map(p => p.ex).join(' ');
-    const saved = q.from !== 'group' && q.from !== 'interview' && saveAnswer(q, hs.hits, hs.said.join(' '), hs.exam);
+    const saved = !['group', 'interview', 'teach'].includes(q.from) && saveAnswer(q, hs.hits, hs.said.join(' '), hs.exam);
     if (q.c) practise(S.mem, q.c, day(), hs.own);
     if (q.from === 'group' && all) S.group[0][GROUP.parts.indexOf(q.part)] = 1;
     hs.results = hs.results.filter(r => r.q !== q); hs.results.push({ q, own: hs.own, all, saved });
@@ -241,10 +238,12 @@ async function answer(text) {
 function finish() {
   if (hs.kind === 'file') { S.flags.viva = true; return go('result'); }
   if (hs.kind === 'interview') return go('held');
-  if (hs.kind === 'group') return go('group');
+  if (hs.kind === 'group') { S.sq = 'teach'; return go('squad'); }
+  if (hs.kind === 'teach') { S.taught = true; S.sq = 'teach'; toast('Shared with your group'); return go('squad'); }
+  if (hs.kind === 'paper') return go('papers');
+  if (hs.kind === 'class') { S.caught = true; toast('Caught up'); return go('nb', 'class'); }
   if (hs.kind === 'block') { S.done[hs.set[0].c] = hs.cost; toast(hs.results[0].own ? 'Done. You knew this one.' : 'Done. It comes back at 9:15 tomorrow.'); return go('night'); }
-  if (hs.kind === 'catch') S.flags.catch = true;
-  go('nb', hs.kind === 'chat' ? 'chat' : 'sources');
+  hs.back ? go(...hs.back) : go('nb', 'chat');
 }
 
 /* ---------- voice ---------- */
@@ -293,22 +292,22 @@ async function chat(q) {
   q = q.trim(); if (!q || S.chat.at(-1)?.wait) return; const log = S.chat; log.push({ me: 1, t: q }, { wait: 1 }); draw(true); bottom('#chat');
   let m; if (live) try { const r = await api({ mode: 'chat', q }); m = { t: r.answer, cites: r.cites.filter(c => c === 'case' || cName(c)).slice(0, 3) }; } catch { /* fall back */ }
   if (!m) { await new Promise(r => setTimeout(r, 600)); const c = searchSlides(q); m = c ? { t: `**${c.name}.** ${c.body.slice(0, 3).join(' ')}`, cites: [c.id] } : { t: 'Your class slides don\'t cover that yet. Try asking about positioning, perceived risk or the 4 Ps.', cites: [] }; }
-  m.q = QUESTIONS.find(x => x.from === 'class' && x.c && x.c === m.cites[0])?.id; log.pop(); log.push(m); if (S.view === 'nb' && S.tab === 'chat' && S.chat === log) { draw(true); bottom('#chat'); }
+  m.q = QUESTIONS.find(x => x.from === 'class' && x.c && x.c === m.cites[0])?.id; m.hold = m.q && qById(m.q).h1; log.pop(); log.push(m); if (S.view === 'nb' && S.tab === 'chat' && S.chat === log) { draw(true); bottom('#chat'); }
 }
 
 /* ---------- actions ---------- */
 const A = {
-  back: () => S.view === 'nb' ? go('home') : go('nb', S.view === 'bank' || S.view === 'check' ? S.tab : 'studio'), home: () => go('home'), studio: () => go('nb', 'studio'),
+  back: () => { const v = S.view; S.run = null; v === 'nb' ? go('space') : v === 'space' ? go('home') : v === 'setup' ? go(S.setup ? 'space' : 'home') : v === 'drop' ? go('space') : v === 'handover' ? go(S.scene === 'next' ? 'home' : 'space') : v === 'board' ? go('nb', 'class') : go('nb', ['bank', 'check'].includes(v) ? S.tab : 'studio'); }, home: () => go('home'), studio: () => go('nb', 'studio'),
   open: v => go('nb', v), tab: v => go('nb', v), filter: v => { S.filter = v; draw(); }, demo: v => { closeSheet(); toast(v); }, close: closeSheet, account: X.account, invite: X.invite,
-  join: () => { S.joined = true; closeSheet(); go('nb', 'sources'); toast('Joined. Five weeks of slides, already here.'); },
-  create: X.create, crform: X.crform, ownfile: X.ownfile, clash: X.clash, slide: X.slide, source: X.source, missed: X.missed,
-  hot: X.hot, lang: v => { S.lang = v; X.hot(); }, check: () => { closeSheet(); go('check'); }, clock: () => go('clock'), bank: () => go('bank'), night: () => go('night'), group: () => go('group'),
+  join: () => { S.joined = true; closeSheet(); go('space'); toast('Joined. Six weeks of files, already sorted.'); },
+  create: X.create, crform: X.crform, ownfile: X.ownfile, clash: X.clash, 
+  hot: X.hot, lang: v => { S.lang = v; X.hot(); }, check: () => { closeSheet(); go('check'); }, clock: () => go('clock'), bank: () => go('bank'), night: () => go('night'),
   start: () => startHot(['a1', 'a2', 'a3', 'a4', 't1'].map(qById), 'file'), again: () => startHot(hs.results.filter(r => !r.own && r.q.from !== 'throwback').map(r => r.q), 'file'),
-  catch: () => startHot([qById('m1')], 'catch'), hotq: v => startHot([qById(v)], 'chat'), interview: () => startHot(['i1', 'i2', 'i3'].map(qById), 'interview'),
+  reveal: () => { S.chat.at(-1).hold = ''; draw(true); bottom('#chat'); }, hotq: v => startHot([qById(v)], 'chat'), interview: () => startHot(['i1', 'i2', 'i3'].map(qById), 'interview'),
   groupgo: () => { const g = ['g1', 'g2'].map(qById), left = g.filter(q => !S.group[0][GROUP.parts.indexOf(q.part)]); startHot(left.length ? left : g, 'group'); },
   block: v => { const c = cName(v), cost = 2 + Math.round(minsLeft(S.mem, c, day())); startHot([QUESTIONS.find(q => q.from === 'class' && q.c === v)], 'block'); hs.cost = Math.max(cost, 2); },
   next: () => { if (hs.i + 1 < hs.set.length) { hs.i++; openQ(); draw(); speak(); } else finish(); },
-  quit: () => { stopMic(); const k = hs.kind; hs = null; k === 'interview' ? go('home') : k === 'group' ? go('group') : k === 'block' ? go('night') : go('nb', k === 'catch' ? 'sources' : k === 'chat' ? 'chat' : 'studio'); },
+  quit: () => { stopMic(); const { kind: k, back } = hs; hs = null; k === 'interview' ? go('home') : k === 'group' || k === 'teach' ? go('squad') : k === 'block' ? go('night') : k === 'paper' ? go('papers') : back ? go(...back) : go('nb', k === 'class' ? 'class' : k === 'chat' ? 'chat' : 'studio'); },
   sound: () => { sound = !sound; draw(true); speak(); }, typing: () => { hs.typing = !hs.typing; draw(true); $('.ans')?.focus(); bottom('#hot'); }, mic,
   sample: () => { const q = hs.set[hs.i]; answer(q.say[Math.min(hs.said.length, q.say.length - 1)]); },
   copy: v => { navigator.clipboard?.writeText(S.bank.find(b => b.id === v).ex).then(() => toast('Copied'), () => toast('Couldn\'t copy')); },
@@ -318,10 +317,11 @@ const A = {
 document.addEventListener('click', e => { if (e.target.id === 'sheet') return closeSheet(); const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset.v); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('mark[data-a]')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('input', e => { if (e.target.id === 'hrs') { S.hours = +e.target.value; draw(true); $('#hrs').focus(); } });
-document.addEventListener('change', e => { if (e.target.name === 'pdf' && e.target.files[0]) $('#fn').textContent = e.target.files[0].name; });
+document.addEventListener('change', e => { if (e.target.name === 'board' && e.target.files.length) return L.ownBoard(e.target.files); if (e.target.name === 'pdf' && e.target.files[0]) $('#fn').textContent = e.target.files[0].name; });
 document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, d = new FormData(f);
   if (f.dataset.f === 'chat') { const q = d.get('q'); f.reset(); chat(q); }
+  if (f.dataset.f === 'topic') { const t = d.get('t').trim(); if (t) L.addTopic(t); }
   if (f.dataset.f === 'say') answer(d.get('t'));
   if (f.dataset.f === 'fix') { const t = d.get('t').trim(); if (!/(five|5)[\s-]*months?/i.test(t)) { $('#fxe').textContent = 'Still doesn\'t match the case note. How long was Maggi away?'; return; } S.fix = t; closeSheet(); draw(true); }
   if (f.dataset.f === 'cr') { const n = d.get('n').trim(); if (!n) return f.querySelector('input').focus(); S.mine.push(n); closeSheet(); go('home'); toast('Class notebook created'); }
@@ -334,6 +334,8 @@ document.addEventListener('submit', async e => {
     catch { if (document.contains(f)) { btn.disabled = false; btn.textContent = 'Get my questions'; err('The AI is busy right now. Try again in a minute.'); } }
   }
 });
+Object.assign(L, install({ get S() { return S; }, get live() { return live; }, I, esc, md, NEW, top, feat, sheet, hd, closeSheet, go, draw, toast, scene, day, cName, dm, startHot, qById, api, searchSlides, bottom }));
+Object.assign(V, L.V); Object.assign(A, L.A); X.slide = L.X.slide;
 A.askchip = chat;
 const fit = () => $('#device').style.setProperty('--z', Math.min(1, (innerHeight - 28) / 844).toFixed(3)); addEventListener('resize', fit); fit();
 if (store.get('sl-theme') === 'dark') document.documentElement.dataset.theme = 'dark';

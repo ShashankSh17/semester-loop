@@ -1,8 +1,10 @@
 // Vercel function. The key stays on the server: set GEMINI_API_KEY in Vercel, never in this repo.
 import { CONCEPTS, CASE, SOURCES, QUESTIONS } from '../data.js';
+import { EXTRA } from '../class.js';
 
 const MODELS = [process.env.GEMINI_MODEL || 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-const SLIDES = [...CONCEPTS, CASE].map(c => `[${c.id}] ${SOURCES.find(s => s.id === c.src).name}, slide ${c.slide}: ${c.name}\n- ${c.body.join('\n- ')}`).join('\n\n');
+const ALL = [...CONCEPTS, EXTRA.map, CASE];
+const SLIDES = ALL.map(c => `[${c.id}] ${SOURCES.find(s => s.id === c.src).name}, slide ${c.slide}: ${c.name}\n- ${c.body.join('\n- ')}`).join('\n\n');
 const hits = new Map();
 const S = t => ({ type: t }), arr = items => ({ type: 'ARRAY', items }), obj = p => ({ type: 'OBJECT', properties: p, required: Object.keys(p) });
 const clip = (v, n) => String(v ?? '').slice(0, n);
@@ -40,6 +42,21 @@ const modes = {
 
   transcribe: b => ask(`Write down exactly what is said. Hindi or Bengali words go in Roman letters, as in a chat message. Do not translate, correct or add anything. ${SAFE}`,
     [{ inline_data: { mime_type: 'audio/wav', data: clip(b.data, 3500000) } }, { text: 'Transcribe.' }], obj({ text: S('STRING') })),
+
+  explain: b => {
+    const c = ALL.find(x => x.id === b.id), line = c?.body[b.line]; if (!line) throw Object.assign(new Error('line'), { status: 400 });
+    return ask(`${RULES}\nExplain one line of a class slide to a student who missed the class. ${b.deep ? 'Go one level deeper than a first explanation, with an Indian example. Under 90 words.' : 'Under 45 words, with one everyday Indian example.'} ${b.hin ? 'Write in Hinglish, in Roman letters.' : 'Write in plain English.'} No greeting, no heading.\n\n${SLIDES}`,
+      [{ text: `Slide: ${c.name}\nLine: ${line}` }], obj({ text: S('STRING') }));
+  },
+
+  topic: b => ask(`${RULES}\nA class rep typed a topic taught today. Explain it to a student who was absent, using the class slides below. ${b.deep ? 'Go deeper, with a worked Indian example. Under 110 words.' : 'Under 60 words, with one Indian example.'} If the slides do not cover it, say so in the first sentence, then give a short general explanation. "slide": the id of the closest slide, or "none".\n\n${SLIDES}`,
+    [{ text: `<student>${clip(b.t, 80)}</student>` }], obj({ text: S('STRING'), slide: S('STRING') })),
+
+  board: b => {
+    const imgs = (Array.isArray(b.imgs) ? b.imgs : []).slice(0, 4); if (!imgs.length) throw Object.assign(new Error('images'), { status: 400 });
+    return ask(`These are photos of one classroom board, taken by different students. Some are blurred, cropped or have glare. Combine them into one complete note. "lines": the board's content in reading order, one idea per line, describing any diagram in a line that starts with "Diagram:". Never invent a word: put anything you cannot read with confidence in "unclear". ${SAFE}`,
+      [...imgs.map(d => ({ inline_data: { mime_type: 'image/jpeg', data: clip(d, 1100000) } })), { text: 'Merge these.' }], obj({ title: S('STRING'), lines: arr(S('STRING')), unclear: arr(S('STRING')) }), 2500);
+  },
 
   build: b => ask(`${RULES}\nA student will defend this work in an oral exam. Pick the four lines a teacher is most likely to question. For each: "line" copied exactly from the work, one short spoken question that tests whether the student understands it, two or three points a good answer makes (each with "got": the point in under 7 words, "miss": a nudge question that does not reveal it, "ex": the point as one exam sentence), and two hints that guide without giving the answer. Never rewrite the student's work. Keep every question under 25 words.`,
     [b.pdf ? { inline_data: { mime_type: 'application/pdf', data: clip(b.pdf, 4000000) } } : { text: `<student>${clip(b.text, 20000)}</student>` }, { text: 'Prepare the questions.' }],

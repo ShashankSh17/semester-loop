@@ -1,20 +1,21 @@
 # Semester Loop
 
 A clickable concept prototype for **Product Decode 2026** (PMTech Club, IIM Calcutta) by **Team BlueRock**.
-It shows how Gemini Notebook could help an Indian college student through one course and one semester.
-It is not a Google product. Arjun, his class and the dates are made up.
+It shows how one class notebook, kept by the class reps, could make Gemini Notebook useful all semester.
+It is not a Google product. The class, files, past papers and dates are made up. The Maggi facts are from news reports.
 
 ## The story
 
-| Step | What happens |
-|---|---|
-| 1. The CR shares one notebook | The class representative adds files once. The whole class has them |
-| 2. Night before the viva | **Hot Seat** checks your assignment, then asks you about it aloud |
-| 3. Group presentation | **Group Hot Seat** asks you about someone else's slide |
-| 4. Night before the exam | **Night-Before Plan** tests first, then fixes only what you don't know |
-| 5. A month after the exam | An interview shows what you can still explain, with no hints |
-
-Jump straight to a step by adding `#join`, `#viva`, `#group`, `#exam` or `#month` to the link.
+| Step | Link | What it shows |
+|---|---|---|
+| 1. The CR sets up the semester | `#setup` | **Semester Setup**: timetable, outlines and exam notice become one calendar |
+| 2. Files sort themselves | `#drop` | **WhatsApp Drop**: sorts by content, skips copies, catches date changes, reads the attendance sheet |
+| 3. Arjun missed class today | `#today` | **After-Class Recall**, **Board Merge**, **Explain Here**, **Professor Pulse**, **Lecture Shelf** |
+| 4. Night before the viva | `#viva` | **Viva Simulator** |
+| 5. Group presentation | `#group` | **Squad Teach-Back**: check, split, teach, rehearse |
+| 6. Night before the exam | `#exam` | **Paper Decoder**, **Night-Before Plan**, **Memory Meter** |
+| 7. A month after the exam | `#month` | **After-Exam Check-in** |
+| 8. The next batch starts ahead | `#next` | **Senior Handover** |
 
 ## Put it online with Vercel
 
@@ -24,16 +25,16 @@ Jump straight to a step by adding `#join`, `#viva`, `#group`, `#exam` or `#month
 4. Press **Deploy**.
 
 Without a key the whole story still works, and answers are checked on the device.
-With a key, voice answers, grading, chat and checking your own file use Gemini.
+With a key, Gemini handles voice answers, grading, chat, new topics, deeper slide explanations, your own board photos and checking your own file.
 Never put the key in this repository.
 
 Optional: `GEMINI_MODEL` picks another model. The default is `gemini-3.8-flash`, with `gemini-3.5-flash-lite` as a backup.
 
 ## Files
 
-- `app.js` screens and actions, `engine.js` memory model and planner, `data.js` sample course
+- `app.js` screens and actions, `engine.js` memory model and planner, `views.js` class screens, `data.js` and `class.js` sample content
 - `api/gemini.js` server function that holds the key
 - `samples/` two PDFs to try with **Another file of yours**
 - `research/` the simulation and idea checks behind the solution
 
-Icons: Material Design icons, Apache 2.0.
+Icons: Material Design icons, Apache 2.0. Board lettering: Comic Relief, SIL Open Font License (see `fonts/OFL.txt`).

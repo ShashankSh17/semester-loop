@@ -1,5 +1,9 @@
 // Memory model, grading without AI, and the night-before planner.
 import { CONCEPTS, QUESTIONS, dayOf } from './data.js';
+import { PAPERS } from './class.js';
+
+// marks a topic has carried on average in the four past papers
+export const worth = id => PAPERS.marks[id].reduce((a, b) => a + b, 0) / PAPERS.years.length;
 
 // Stability in days, set so that recall after 7 days matches Roediger & Karpicke (2006):
 // 40% after rereading, 61% after testing yourself.
@@ -29,7 +33,7 @@ export function gradeOffline(q, said) {
 
 // Best marks per minute first. Every block starts with a two-minute test.
 export function plan(mem, day, budget, done = {}) {
-  const all = taught(day).map(c => { const left = minsLeft(mem, c, day); const cost = 2 + Math.round(left); return { c, cost, left, rate: c.marks * (1 - strength(mem, c, day)) / cost }; })
+  const all = taught(day).map(c => { const left = minsLeft(mem, c, day); const cost = 2 + Math.round(left); return { c, cost, left, rate: worth(c.id) * (1 - strength(mem, c, day)) / cost }; })
     .filter(b => !done[b.c.id]).sort((a, b) => b.rate - a.rate);
   const go = [], skip = []; let left = budget;
   for (const b of all) if (b.cost <= left) { go.push(b); left -= b.cost; } else skip.push(b);
