@@ -198,14 +198,14 @@ export const GROUP = {
 };
 
 export const SCENES = [
-  { id: 'setup', n: 1, title: 'The CR sets up the semester', when: 'Mon 4 Jan', clock: '5:10', day: dayOf(1, 4) + .72, role: 'cr',
-    what: 'Riddhi, the class rep, photographs the timetable and the exam notice and adds the course outlines. Every class and date is read in one go.',
-    why: 'The CR does this work anyway, on WhatsApp, again and again. Here it is done once.', tryIt: 'Tap the card, then Read all three.' },
+  { id: 'setup', n: 1, title: 'The CR (class rep) sets up', when: 'Mon 4 Jan', clock: '5:10', day: dayOf(1, 4) + .72, role: 'cr',
+    what: 'Riddhi, the CR (class rep), adds the timetable, course outlines, marks scheme and exam notice. Every class and date is read in one go.',
+    why: 'The CR (class rep) does this work anyway, on WhatsApp, again and again. Here it is done once.', tryIt: 'Tap the card, then Read all four.' },
   { id: 'drop', n: 2, title: 'Files sort themselves', when: 'Tue 9 Feb', clock: '4:18', day: dayOf(2, 9) + .68, role: 'cr',
     what: 'Six things arrive in the class group with useless file names. One share, and each lands in the right subject and unit.',
-    why: 'It reads what is inside the file. Copies are skipped, and a changed due date updates the calendar once the CR confirms.', tryIt: 'Tap the card, select the files, then share.' },
+    why: 'It reads what is inside the file. Copies are skipped, and a changed due date updates the calendar once the CR (class rep) confirms.', tryIt: 'Tap the card, select the files, then share.' },
   { id: 'today', n: 3, title: 'Arjun missed class today', when: 'Tue 16 Feb', clock: '6:35', day: dayOf(2, 16) + .77,
-    what: 'The CR lists today\'s topics and each one is explained on the spot. Four board photos become one clean note. Any slide line can be tapped.',
+    what: 'The CR (class rep) lists today\'s topics and each one is explained on the spot. Four board photos become one clean note. Any slide line can be tapped.',
     why: 'He came for what he missed. He leaves having explained it once himself.', tryIt: 'Join the class, open the topics, merge the board, then say it back.' },
   { id: 'viva', n: 4, title: 'Night before the viva', when: 'Thu 25 Feb', clock: '10:40', day: dayOf(2, 25) + .94,
     what: 'Viva Simulator checks your assignment against class slides, then asks about the lines you are likely to be questioned on.',

@@ -49,7 +49,7 @@ const modes = {
       [{ text: `Slide: ${c.name}\nLine: ${line}` }], obj({ text: S('STRING') }));
   },
 
-  topic: b => ask(`${RULES}\nA class rep typed a topic taught today. Explain it to a student who was absent, using the class slides below. ${b.deep ? 'Go deeper, with a worked Indian example. Under 110 words.' : 'Under 60 words, with one Indian example.'} If the slides do not cover it, say so in the first sentence, then give a short general explanation. "slide": the id of the closest slide, or "none".\n\n${SLIDES}`,
+  topic: b => ask(`${RULES}\nA class representative (CR) typed a topic taught today. Explain it to a student who was absent, using the class slides below. ${b.deep ? 'Go deeper, with a worked Indian example. Under 110 words.' : 'Under 60 words, with one Indian example.'} If the slides do not cover it, say so in the first sentence, then give a short general explanation. "slide": the id of the closest slide, or "none".\n\n${SLIDES}`,
     [{ text: `<student>${clip(b.t, 80)}</student>` }], obj({ text: S('STRING'), slide: S('STRING') })),
 
   board: b => {

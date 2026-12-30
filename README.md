@@ -1,14 +1,16 @@
 # Semester Loop
 
 A clickable concept prototype for **Product Decode 2026** (PMTech Club, IIM Calcutta) by **Team BlueRock**.
-It shows how one class notebook, kept by the class reps, could make Gemini Notebook useful all semester.
-It is not a Google product. The class, files, past papers and dates are made up. The Maggi facts are from news reports.
+It shows how one class notebook, kept by the CRs (class reps), could make Gemini Notebook useful all semester.
+It is not a Google product. The timetable, course outline and marks scheme are real pages from our college, used as samples. The class, other files, past papers and dates are made up. The Maggi facts are from news reports.
 
 ## The story
 
+On a phone, use the bar at the top: the arrows move through the eight steps and **All features** opens any feature directly. On a laptop, both are on the left.
+
 | Step | Link | What it shows |
 |---|---|---|
-| 1. The CR sets up the semester | `#setup` | **Semester Setup**: timetable, outlines and exam notice become one calendar |
+| 1. The CR (class rep) sets up | `#setup` | **Semester Setup**: timetable, outlines, marks scheme and exam notice become one calendar |
 | 2. Files sort themselves | `#drop` | **WhatsApp Drop**: sorts by content, skips copies, catches date changes, reads the attendance sheet |
 | 3. Arjun missed class today | `#today` | **After-Class Recall**, **Board Merge**, **Explain Here**, **Professor Pulse**, **Lecture Shelf** |
 | 4. Night before the viva | `#viva` | **Viva Simulator** |
@@ -34,6 +36,7 @@ Optional: `GEMINI_MODEL` picks another model. The default is `gemini-3.8-flash`,
 
 - `app.js` screens and actions, `engine.js` memory model and planner, `views.js` class screens, `data.js` and `class.js` sample content
 - `api/gemini.js` server function that holds the key
+- `photos/` the pages used in Semester Setup
 - `samples/` two PDFs to try with **Another file of yours**
 - `research/` the simulation and idea checks behind the solution
 

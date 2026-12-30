@@ -67,7 +67,7 @@ const V = {
   home() {
     const c = (t, a, v, ic, h, p) => `<button class="feat ${t}" data-a="${a}" data-v="${v}">${I(ic, 27)}<div><b>${h}</b><small>${p}</small></div>${NEW}</button>`, d = clock(S.mem, day());
     const card = {
-      setup: S.setup ? '' : c('t1', 'setup', '', 'cal', 'Start your class notebook', 'You\'re the class rep of B.Com, Section B'),
+      setup: S.setup ? '' : c('t1', 'setup', '', 'cal', 'Start your class notebook', 'You\'re the CR (class rep) of B.Com, Section B'),
       drop: c('t1', 'drop', '', 'share', '6 new things in the class group', 'Send them to the class notebook together'),
       today: S.joined ? c('t1', 'open', 'class', 'today', 'You missed Marketing today', '3 topics. Catch up in about 6 minutes') : c('t1', 'invite', '', 'group', 'Riddhi invited you to B.Com, Section B', 'All six subjects, in one class notebook'),
       viva: c('t1', 'open', 'studio', 'voice', 'Viva tomorrow, 10:00', 'Your Maggi assignment hasn\'t been checked yet'),
@@ -80,14 +80,14 @@ const V = {
     <div class="chips">${['All', 'My notebooks', 'Shared', 'Downloaded'].map(c => `<button class="${S.filter === c ? 'on' : ''}" data-a="filter" data-v="${c}">${c}</button>`).join('')}</div>
     <div class="scroll">${card}
     ${cls && S.filter !== 'Downloaded' && S.filter !== 'My notebooks' ? `<button class="nb" data-a="space"><span class="em">🎓</span><div><b>${SPACE.name}</b><small>Class notebook • 6 subjects • ${SPACE.members} students</small></div><span class="rd">${I('people', 22)}</span></button>` : ''}
-    ${S.filter === 'All' || S.filter === 'My notebooks' ? S.mine.map(m => `<button class="nb" style="background:var(--t2)" data-a="demo" data-v="Class link copied. Share it on your class group."><span class="em">🎓</span><div><b>${esc(m)}</b><small>Class notebook • You are the CR</small></div></button>`).join('') + `<button class="nb" style="background:var(--t3)" data-a="demo" data-v="A personal notebook, as it works today"><span class="em">📒</span><div><b>Spoken English</b><small>3 sources • 2 days ago</small></div></button>` : ''}
+    ${S.filter === 'All' || S.filter === 'My notebooks' ? S.mine.map(m => `<button class="nb" style="background:var(--t2)" data-a="demo" data-v="Class link copied. Share it on your class group."><span class="em">🎓</span><div><b>${esc(m)}</b><small>Class notebook • You are the CR (class rep)</small></div></button>`).join('') + `<button class="nb" style="background:var(--t3)" data-a="demo" data-v="A personal notebook, as it works today"><span class="em">📒</span><div><b>Spoken English</b><small>3 sources • 2 days ago</small></div></button>` : ''}
     ${S.filter === 'Downloaded' ? `<p class="mut" style="text-align:center;padding:60px 30px">Notebooks with downloaded studio content will be available here</p>` : ''}</div>${fabs('Create New')}`;
   },
   nb() {
     const n = SOURCES.filter(x => dayOf(...x.on) < day());
     const body = {
       class: () => L.classTab(),
-      sources: () => `<div class="scroll"><p class="lab">From your class ${NEW}</p><p class="sm mut" style="margin:-4px 4px 6px">Added once by your class reps. Tap a file, then tap any line to have it explained.</p>
+      sources: () => `<div class="scroll"><p class="lab">From your class ${NEW}</p><p class="sm mut" style="margin:-4px 4px 6px">Added once by your CRs (class reps). Tap a file, then tap any line to have it explained.</p>
         ${n.map(s => `<div style="display:flex;align-items:center;gap:8px"><button class="src" data-a="slide" data-v="${s.id === 'case' ? 'case' : CONCEPTS.find(c => c.src === s.id).id}">${I('pdf', 25)}<div><b>${s.name}</b><small>${s.by} · ${dm(s.on)}</small></div></button></div>`).join('')}
         ${n.some(x => x.id === 'u3') ? L.shelf() : ''}${L.isCR() ? '' : `<p class="lab">Only you can see</p>`}
         ${['setup', 'drop', 'today'].includes(S.scene) ? '' : `<button class="src" data-a="check">${I('pdf', 25)}<div><b>${ASSIGNMENT.name}</b><small>Added by you</small></div></button>`}
@@ -174,10 +174,10 @@ const sheet = (h, full) => { const w = $('#sheet'); w.innerHTML = `<div class="s
 const closeSheet = () => { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; };
 const hd = t => `<div class="hd"><h2>${t}</h2><button class="icn" data-a="close" aria-label="Close">${I('close')}</button></div>`;
 const X = {
-  invite: () => sheet(hd('Join your class') + `<div class="scroll"><div class="hero"><div class="em">🎓</div><h2>${SPACE.name}</h2><p class="mut">Kept by Riddhi and Aman, your class reps · ${SPACE.members - 1} have joined</p></div>
+  invite: () => sheet(hd('Join your class') + `<div class="scroll"><div class="hero"><div class="em">🎓</div><h2>${SPACE.name}</h2><p class="mut">Kept by Riddhi and Aman, your CRs (class reps) · ${SPACE.members - 1} have joined</p></div>
     <div class="box"><h3>Everyone in class gets</h3>${['Every file, in the right subject', 'Exam dates, deadlines and changes', 'What was taught each day, explained'].map(t => `<div class="li sm">${I('check', 19)}<span>${t}</span></div>`).join('')}</div>
-    <div class="box acc"><h3 style="display:flex;gap:8px">${I('lock', 21)}Only you get</h3><p class="sm">Your assignments, your answers and your Memory Meter. Your reps, classmates and professors can't see them, and doubts go without a name.</p></div></div><div class="foot"><button class="big" data-a="join">Join</button></div>`),
-  create: () => sheet(`<div class="hd"><h2></h2><button class="icn" data-a="close" aria-label="Close">${I('close')}</button></div><div class="scroll"><button class="feat t1" data-a="crform">${I('school', 27)}<div><b>Class notebook</b><small>For class representatives. Add once, the whole class has it</small></div>${NEW}</button><p style="text-align:center;margin:18px 0 12px">Or upload your files</p>${[['pdf', 'PDF'], ['audio', 'Audio'], ['image', 'Image'], ['web', 'Website'], ['yt', 'YouTube'], ['paste', 'Copied text'], ['drive', 'Drive']].map(([i, l]) => `<button class="up" data-a="${l === 'PDF' || l === 'Copied text' ? 'ownfile' : 'demo'}" data-v="${l} works as it does today">${I(i)}${l}</button>`).join('')}</div>`, true),
+    <div class="box acc"><h3 style="display:flex;gap:8px">${I('lock', 21)}Only you get</h3><p class="sm">Your assignments, your answers and your Memory Meter. Your CRs, classmates and professors can't see them, and doubts go without a name.</p></div></div><div class="foot"><button class="big" data-a="join">Join</button></div>`),
+  create: () => sheet(`<div class="hd"><h2></h2><button class="icn" data-a="close" aria-label="Close">${I('close')}</button></div><div class="scroll"><button class="feat t1" data-a="crform">${I('school', 27)}<div><b>Class notebook</b><small>For CRs (class reps). Add once, the whole class has it</small></div>${NEW}</button><p style="text-align:center;margin:18px 0 12px">Or upload your files</p>${[['pdf', 'PDF'], ['audio', 'Audio'], ['image', 'Image'], ['web', 'Website'], ['yt', 'YouTube'], ['paste', 'Copied text'], ['drive', 'Drive']].map(([i, l]) => `<button class="up" data-a="${l === 'PDF' || l === 'Copied text' ? 'ownfile' : 'demo'}" data-v="${l} works as it does today">${I(i)}${l}</button>`).join('')}</div>`, true),
   crform: () => sheet(hd('New class notebook') + `<form data-f="cr" style="display:contents"><div class="scroll"><label class="sm mut" for="crn">Course and section</label><input class="ans" style="min-height:0;margin:6px 0 16px" id="crn" name="n" maxlength="60" placeholder="Business Law, B.Com Section B"><div class="box"><div class="li">${I('check', 20)}<span>You add files. Classmates can read them.</span></div><div class="li">${I('check', 20)}<span>Each classmate's answers stay private, even from you.</span></div><div class="li">${I('check', 20)}<span>Your professor can remove a file or close the notebook.</span></div></div></div><div class="foot"><button class="big">Create and copy link</button></div></form>`),
   hot: () => sheet(`<div class="hd"><h2></h2><button class="icn" data-a="close" aria-label="Close">${I('close')}</button></div><div class="scroll"><div class="hero" style="padding-top:0"><span class="rnd" style="margin:0 auto 6px;background:var(--accbg);color:var(--acc);width:58px;height:58px">${I('voice', 29)}</span><h2>Viva Simulator</h2><p class="mut">The professor will ask you, not the AI. Practise here first.</p></div>
     <p class="lab">What will you be asked about?</p><button class="src" data-a="check">${I('pdf', 26)}<div><b>${ASSIGNMENT.name}</b><small>Viva tomorrow, 10:00</small></div>${I('next')}</button><button class="src" data-a="ownfile"><span style="color:var(--acc)">${I('add', 26)}</span><div><b>Another file of yours</b><small>PDF or pasted text</small></div>${I('next')}</button>
@@ -187,14 +187,39 @@ const X = {
   clash: () => { const x = ASSIGNMENT.paras.flat().find(p => p.flag === 'clash'); sheet(hd('These two don\'t match') + `<div class="scroll"><p class="sm mut">You wrote</p><div class="box bad">“${esc(x.t)}”</div><p class="sm mut">Your class case note says</p><div class="box ok">${CASE.body[0]}<br>${CASE.body[2]}</div><form id="fixf" data-f="fix"><label for="fx">Correct the line yourself</label><textarea class="ans" id="fx" name="t" maxlength="160" style="margin-top:6px">${esc(x.t)}</textarea><p class="sm" id="fxe" style="color:var(--bad);min-height:22px" aria-live="polite"></p></form></div><div class="foot"><button class="big" form="fixf">Save my line</button></div>`); },
   account: () => sheet(hd('Story and settings') + `<div class="scroll"><p class="mut sm" style="margin-bottom:10px">Concept prototype by Team BlueRock for Product Decode 2026. Not a Google product. People and dates are made up.</p>${steps()}<p class="lab">Settings</p><div style="display:flex;flex-wrap:wrap;gap:8px">${tools()}</div><p class="sm mut" style="margin-top:14px">${live ? 'Live AI is on. Answers you give are sent to the Gemini API.' : 'Live AI is off. Answers are checked on this device.'}</p></div>`)
 };
+// Every feature, one tap away. Each opens at the moment of the semester where a student would meet it.
+const FEATS = [
+  ['Get the class together', [
+    ['space', 'people', 'Class Notebook', 'All six subjects in one place, kept by two CRs (class reps)', 'today', () => go('space')],
+    ['setup', 'cal', 'Semester Setup', 'Timetable, outlines and exam notice become one calendar', 'setup', () => go('setup')],
+    ['drop', 'share', 'WhatsApp Drop', 'Files from the class group sort themselves', 'drop', () => A.drop()],
+    ['attend', 'table', 'Attendance row', 'Your own row from the professor\'s sheet', 'today', () => { go('space'); A.attend(); }]]],
+  ['After class', [
+    ['recall', 'today', 'After-Class Recall', 'What was taught today, already explained', 'today', () => go('nb', 'class')],
+    ['board', 'photos', 'Board Merge', 'Four half photos become one clean note', 'today', () => { S.bd = 0; S.bq = false; go('board'); }],
+    ['explain', 'tap', 'Explain Here', 'Tap any line on a slide', 'today', () => { go('nb', 'class'); A.slide('map'); }],
+    ['pulse', 'hand', 'Professor Pulse', 'Where the class is stuck, without names', 'today', () => { go('nb', 'class'); A.pulse(); }],
+    ['shelf', 'yt', 'Lecture Shelf', 'Only the minutes of a video that you need', 'today', () => { go('nb', 'sources'); requestAnimationFrame(() => $('.shelf')?.scrollIntoView({ block: 'start' })); }]]],
+  ['Before you are tested', [
+    ['viva', 'voice', 'Viva Simulator', 'Questions from your own assignment', 'viva', () => { go('nb', 'studio'); A.hot(); }],
+    ['squad', 'group', 'Squad Teach-Back', 'Check, split, teach and rehearse the group PPT', 'group', () => go('squad')],
+    ['papers', 'paper', 'Paper Decoder', 'What the past papers reward', 'exam', () => A.papers()],
+    ['night', 'night', 'Night-Before Plan', 'Tests first, then fixes only what is weak', 'exam', () => go('night')],
+    ['clock', 'meter', 'Memory Meter', 'Hours you would need if the exam were tomorrow', 'exam', () => go('clock')]]],
+  ['After the exam', [
+    ['month', 'history', 'After-Exam Check-in', 'Three questions, no hints, a month later', 'month', () => A.interview()],
+    ['handover', 'handover', 'Senior Handover', 'The next batch starts with your notebook', 'next', () => go('handover')]]]];
+X.features = () => sheet(hd('All features') + `<div class="scroll">${FEATS.map(([h, l]) => `<p class="lab">${h}</p>${l.map(([id, ic, n, d]) => `<button class="rt" data-a="feature" data-v="${id}" style="width:100%"><span class="ri">${I(ic, 22)}</span><div><b>${n}</b><small>${d}</small></div>${I('next')}</button>`).join('')}`).join('')}</div>`, true);
 const steps = () => SCENES.map(s => `<button class="st blk ${s.id === S.scene ? 'on' : ''}" data-a="jump" data-v="${s.id}" ${s.id === S.scene ? 'aria-current="step"' : ''}><i style="font-style:normal">${s.n}</i><span><b>${s.title}</b><small class="mut">${s.when}</small></span></button>`).join('');
-const tools = () => `<button class="pill" data-a="theme">${I(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 19)}${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'} mode</button><button class="pill" data-a="reset">${I('reset', 19)}Start over</button>`;
+const tools = () => `<button class="pill f" data-a="features">${I('spark', 19)}All features</button><button class="pill" data-a="theme">${I(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 19)}${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'} mode</button><button class="pill" data-a="reset">${I('reset', 19)}Start over</button>`;
 
 /* ---------- draw ---------- */
 function guide() {
   const s = scene();
   $('#guide').innerHTML = `<h2>Semester Loop</h2><p>One class, one semester, eight moments.</p>${steps().replaceAll('st blk', 'st')}<div class="tools">${tools()}</div>`;
-  $('#notes').innerHTML = `<h3>${s.title}</h3><p>${s.what}</p><h4>Why it works</h4><p>${s.why}</p><h4>Try it</h4><p>${s.tryIt}</p><p class="fine">Concept prototype by Team BlueRock for Product Decode 2026. Not a Google product. The class, files, past papers and dates are made up; the Maggi facts are from news reports.<br>${live ? 'Live AI is on. Answers are sent to the Gemini API.' : 'Live AI is off. Answers are checked on this device.'}</p>`;
+  $('#notes').innerHTML = `<h3>${s.title}</h3><p>${s.what}</p><h4>Why it works</h4><p>${s.why}</p><h4>Try it</h4><p>${s.tryIt}</p><p class="fine">Concept prototype by Team BlueRock for Product Decode 2026. Not a Google product. The timetable, outline and marks scheme are real pages from our college; the class, other files and dates are made up; the Maggi facts are from news reports.<br>${live ? 'Live AI is on. Answers are sent to the Gemini API.' : 'Live AI is off. Answers are checked on this device.'}</p>`;
+  const n = SCENES.indexOf(s);
+  $('#story').innerHTML = `<button class="icn" data-a="step" data-v="-1" ${n ? '' : 'disabled'} aria-label="Previous moment">${I('back', 22)}</button><button class="stn" data-a="account" aria-label="Open the story"><small>Step ${s.n} of ${SCENES.length}</small><b>${s.title}</b></button><button class="icn" data-a="step" data-v="1" ${n < SCENES.length - 1 ? '' : 'disabled'} aria-label="Next moment" style="transform:scaleX(-1)">${I('back', 22)}</button><button class="pill f" data-a="features">All features</button>`;
   $('#status').innerHTML = `<span>${s.clock}</span><span class="bt"><i></i></span>`;
 }
 function draw(keep) {
@@ -312,6 +337,8 @@ const A = {
   sample: () => { const q = hs.set[hs.i]; answer(q.say[Math.min(hs.said.length, q.say.length - 1)]); },
   copy: v => { navigator.clipboard?.writeText(S.bank.find(b => b.id === v).ex).then(() => toast('Copied'), () => toast('Couldn\'t copy')); },
   jump, theme: () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('sl-theme', d.dataset.theme); $('#sheet').hidden ? guide() : X.account(); guide(); },
+  features: X.features, step: v => { const t = SCENES[SCENES.indexOf(scene()) + +v]; if (t) { jump(t.id); toast(t.tryIt); } },
+  feature: v => { const f = FEATS.flatMap(g => g[1]).find(x => x[0] === v); jump(f[4]); if (f[4] !== 'setup' && f[4] !== 'drop') S.joined = true; f[5](); },
   reset: () => { stopMic(); S = blank(); hs = null; closeSheet(); draw(); }
 };
 document.addEventListener('click', e => { if (e.target.id === 'sheet') return closeSheet(); const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset.v); });
