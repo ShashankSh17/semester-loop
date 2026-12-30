@@ -3,6 +3,7 @@ import { freshMemory, taught, strength, minsLeft, clock, practise, hm, gradeOffl
 import { ICONS, I } from './icons.js';
 import { install } from './views.js';
 import { SPACE, PAPERS, SQ, TODAY } from './class.js';
+import { EXPLAIN } from './explain.js';
 
 const $ = s => document.querySelector(s);
 $('#sprite').innerHTML = `<svg>${ICONS}</svg>`;
@@ -76,12 +77,12 @@ const V = {
       month: c('t5', 'interview', '', 'history', 'After-Exam Check-in', 'A month since Marketing. 3 questions, no hints'),
       next: c('t5', 'handover', '', 'handover', 'Your semester is over', 'Pass the class notebook to your juniors')
     }[S.scene], cls = S.scene === 'setup' ? S.setup : L.isCR() || S.joined;
-    return `<div class="brand"><div><h1>Gemini Notebook</h1><small>Concept prototype · Team BlueRock</small></div><button class="av" data-a="account" aria-label="Account and story">${L.isCR() ? 'R' : 'A'}</button></div>
+    return `<div class="brand"><div><h1>Gemini Notebook</h1><small>Concept prototype · Team BlueRock</small></div><button class="av ${L.isCR() ? '' : 'v2'}" data-a="account" aria-label="Account and story">${L.isCR() ? 'R' : 'A'}</button></div>
     <div class="chips">${['All', 'My notebooks', 'Shared', 'Downloaded'].map(c => `<button class="${S.filter === c ? 'on' : ''}" data-a="filter" data-v="${c}">${c}</button>`).join('')}</div>
     <div class="scroll">${card}
     ${cls && S.filter !== 'Downloaded' && S.filter !== 'My notebooks' ? `<button class="nb" data-a="space"><span class="em">🎓</span><div><b>${SPACE.name}</b><small>Class notebook • 6 subjects • ${SPACE.members} students</small></div><span class="rd">${I('people', 22)}</span></button>` : ''}
     ${S.filter === 'All' || S.filter === 'My notebooks' ? S.mine.map(m => `<button class="nb" style="background:var(--t2)" data-a="demo" data-v="Class link copied. Share it on your class group."><span class="em">🎓</span><div><b>${esc(m)}</b><small>Class notebook • You are the CR (class rep)</small></div></button>`).join('') + `<button class="nb" style="background:var(--t3)" data-a="demo" data-v="A personal notebook, as it works today"><span class="em">📒</span><div><b>Spoken English</b><small>3 sources • 2 days ago</small></div></button>` : ''}
-    ${S.filter === 'Downloaded' ? `<p class="mut" style="text-align:center;padding:60px 30px">Notebooks with downloaded studio content will be available here</p>` : ''}</div>${fabs('Create New')}`;
+    ${S.filter === 'Downloaded' ? `<p class="mut" style="text-align:center;padding:60px 30px">Notebooks with downloaded studio content will be available here</p>` : ''}</div>${LAPTOP}${fabs('Create New')}`;
   },
   nb() {
     const n = SOURCES.filter(x => dayOf(...x.on) < day());
@@ -185,7 +186,7 @@ const X = {
   ownfile: () => sheet(hd('Your own file') + (live ? `<form data-f="own" style="display:contents"><div class="scroll"><p class="mut" style="margin-bottom:12px">It picks four lines you're likely to be asked about. Nothing is stored.</p><label class="up" style="cursor:pointer">${I('pdf')}<span id="fn">Choose a PDF, up to 2.5 MB</span><input type="file" name="pdf" accept="application/pdf" hidden></label><p style="text-align:center;margin:4px 0 10px" class="mut">or paste the text</p><textarea class="ans" style="min-height:170px" name="t" maxlength="20000" aria-label="Paste your assignment"></textarea><p class="sm" id="ferr" style="color:var(--bad);min-height:22px" aria-live="polite"></p></div><div class="foot"><button class="big" id="ownbtn">Get my questions</button></div></form>`
     : `<div class="scroll"><div class="box warn"><h3>Live AI is off on this copy</h3><p class="sm">Checking a new file needs the Gemini key to be set. Arjun's assignment works fully without it.</p></div></div><div class="foot"><button class="big" data-a="check">Use Arjun's assignment</button></div>`)),
   clash: () => { const x = ASSIGNMENT.paras.flat().find(p => p.flag === 'clash'); sheet(hd('These two don\'t match') + `<div class="scroll"><p class="sm mut">You wrote</p><div class="box bad">“${esc(x.t)}”</div><p class="sm mut">Your class case note says</p><div class="box ok">${CASE.body[0]}<br>${CASE.body[2]}</div><form id="fixf" data-f="fix"><label for="fx">Correct the line yourself</label><textarea class="ans" id="fx" name="t" maxlength="160" style="margin-top:6px">${esc(x.t)}</textarea><p class="sm" id="fxe" style="color:var(--bad);min-height:22px" aria-live="polite"></p></form></div><div class="foot"><button class="big" form="fixf">Save my line</button></div>`); },
-  account: () => sheet(hd('Story and settings') + `<div class="scroll"><p class="mut sm" style="margin-bottom:10px">Concept prototype by Team BlueRock for Product Decode 2026. Not a Google product. People and dates are made up.</p>${steps()}<p class="lab">Settings</p><div style="display:flex;flex-wrap:wrap;gap:8px">${tools()}</div><p class="sm mut" style="margin-top:14px">${live ? 'Live AI is on. Answers you give are sent to the Gemini API.' : 'Live AI is off. Answers are checked on this device.'}</p></div>`)
+  account: () => sheet(hd('Story and settings') + `<div class="scroll"><p class="mut sm" style="margin-bottom:10px">Concept prototype by Team BlueRock for Product Decode 2026. Not a Google product. People and dates are made up.</p>${LAPTOP}${steps()}<p class="lab">Settings</p><div style="display:flex;flex-wrap:wrap;gap:8px">${tools()}</div><p class="sm mut" style="margin-top:14px">${live ? 'Live AI is on. Answers you give are sent to the Gemini API.' : 'Live AI is off. Answers are checked on this device.'}</p></div>`)
 };
 // Every feature, one tap away. Each opens at the moment of the semester where a student would meet it.
 const FEATS = [
@@ -209,16 +210,33 @@ const FEATS = [
   ['After the exam', [
     ['month', 'history', 'After-Exam Check-in', 'Three questions, no hints, a month later', 'month', () => A.interview()],
     ['handover', 'handover', 'Senior Handover', 'The next batch starts with your notebook', 'next', () => go('handover')]]]];
-X.features = () => sheet(hd('All features') + `<div class="scroll">${FEATS.map(([h, l]) => `<p class="lab">${h}</p>${l.map(([id, ic, n, d]) => `<button class="rt" data-a="feature" data-v="${id}" style="width:100%"><span class="ri">${I(ic, 22)}</span><div><b>${n}</b><small>${d}</small></div>${I('next')}</button>`).join('')}`).join('')}</div>`, true);
+X.features = () => sheet(hd('All features') + `<div class="scroll">${LAPTOP}${FEATS.map(([h, l]) => `<p class="lab">${h}</p>${l.map(([id, ic, n, d]) => `<button class="rt" data-a="feature" data-v="${id}" style="width:100%"><span class="ri">${I(ic, 22)}</span><div><b>${n}</b><small>${d}</small></div>${I('next')}</button>`).join('')}`).join('')}</div>`, true);
+const LAPTOP = `<p class="lapt">${I('bulb', 16)}<span>For a full explanation of every feature, open this link on a laptop.</span></p>`;
 const gt = () => { $('#gt').textContent = document.body.classList.contains('g') ? 'Hide explanation' : 'Show explanation'; };
 const steps = () => SCENES.map(s => `<button class="st blk ${s.id === S.scene ? 'on' : ''}" data-a="jump" data-v="${s.id}" ${s.id === S.scene ? 'aria-current="step"' : ''}><i style="font-style:normal">${s.n}</i><span><b>${s.title}</b><small class="mut">${s.when}</small></span></button>`).join('');
 const tools = () => `<button class="pill f" data-a="features">${I('spark', 19)}All features</button><button class="pill" data-a="theme">${I(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 19)}${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'} mode</button><button class="pill" data-a="reset">${I('reset', 19)}Start over</button>`;
 
+/* ---------- which feature is on screen, for the laptop explanation ---------- */
+let noted = '', sheetFeat = null;
+const ON_SHEET = { slide: 'explain', line: 'explain', slgo: 'explain', slhin: 'explain', sldeep: 'explain', pulse: 'pulse', attend: 'attend', changed: 'setup', dateinfo: 'setup', alldates: 'setup', photo: 'setup', hot: 'viva', lang: 'viva', clash: 'viva', ownfile: 'viva', paper: 'papers', teachof: 'squad', notes: 'recall', members: 'space', suggest: 'space', invite: 'space', crform: 'space' };
+function curFeat() {
+  if (!$('#sheet').hidden && sheetFeat) return sheetFeat;
+  if (S.view === 'hot') return { file: 'viva', class: 'recall', slide: 'explain', group: 'squad', teach: 'squad', block: 'night', paper: 'papers', interview: 'month', chat: 'chat' }[hs.kind];
+  if (S.view === 'nb') return { class: 'recall', sources: 'shelf', chat: 'chat', studio: null }[S.tab];
+  return { space: 'space', setup: 'setup', drop: 'drop', board: 'board', check: 'viva', result: 'viva', bank: 'viva', clock: 'clock', night: 'night', papers: 'papers', squad: 'squad', held: 'month', handover: 'handover' }[S.view] || null;
+}
+
 /* ---------- draw ---------- */
 function guide() {
   const s = scene();
-  $('#guide').innerHTML = `<h2>Semester Loop</h2><p>One class, one semester, eight moments.</p>${steps().replaceAll('st blk', 'st')}<div class="tools">${tools()}</div>`;
-  $('#notes').innerHTML = `<h3>${s.title}</h3><p>${s.what}</p><h4>Why it works</h4><p>${s.why}</p><h4>Try it</h4><p>${s.tryIt}</p><p class="fine">Concept prototype by Team BlueRock for Product Decode 2026. Not a Google product. The timetable, outline and marks scheme are real pages from our college; the class, other files and dates are made up; the Maggi facts are from news reports.<br>${live ? 'Live AI is on. Answers are sent to the Gemini API.' : 'Live AI is off. Answers are checked on this device.'}</p>`;
+  const now = curFeat(), all = FEATS.flatMap(g => g[1]);
+  const gy = $('#guide').scrollTop;
+  $('#guide').innerHTML = `<h2>Semester Loop</h2><p>One class, one semester. Tap any feature to open it and read why it is there.</p>${SCENES.map(x => `<button class="st ${x.id === S.scene ? 'on' : ''}" data-a="jump" data-v="${x.id}" ${x.id === S.scene ? 'aria-current="step"' : ''}><i>${x.n}</i><span><b>${x.title}</b><small>${x.when}</small></span></button><div class="fs">${all.filter(f => f[4] === x.id).map(f => `<button class="fc ${f[0] === now ? 'on' : ''}" data-a="feature" data-v="${f[0]}">${f[2]}</button>`).join('')}</div>`).join('')}<div class="tools">${tools()}</div>`;
+  $('#guide').scrollTop = gy;
+  const x = EXPLAIN[now], top0 = noted !== (now || s.id); noted = now || s.id;
+  $('#notes').innerHTML = (x ? `<p class="kick">Step ${s.n} of ${SCENES.length} · ${s.title}</p><h3>${x.t}</h3><h4>The problem</h4><p>${x.p}</p><h4>How it works</h4><ol>${x.s.map(t => `<li>${t}</li>`).join('')}</ol><h4>Why it helps you learn</h4><p>${x.l}</p><h4>What backs it</h4><p>${x.e}</p><div class="qa"><b>${x.q}</b><p>${x.a}</p></div><h4>Its limit</h4><p>${x.g}</p>`
+    : `<p class="kick">Step ${s.n} of ${SCENES.length} · ${s.when}</p><h3>${s.title}</h3><p>${s.what}</p><h4>Why it works</h4><p>${s.why}</p><h4>Try it</h4><p>${s.tryIt}</p><h4>Features in this step</h4>${all.filter(f => f[4] === s.id).map(f => `<button class="fl" data-a="feature" data-v="${f[0]}"><b>${f[2]}</b><small>${f[3]}</small></button>`).join('')}`) + `<p class="fine">Concept prototype by Team BlueRock for Product Decode 2026. Not a Google product. The timetable, outline and marks scheme are real pages from our college; the class, other files and dates are made up; the Maggi facts are from news reports.<br>${live ? 'Live AI is on. Answers are sent to the Gemini API.' : 'Live AI is off. Answers are checked on this device.'}</p>`;
+  if (top0) { $('#notes').scrollTop = 0; const g = $('#guide'), o = g.querySelector('.fc.on') || g.querySelector('.st.on'); if (o && (o.offsetTop < g.scrollTop + 40 || o.offsetTop + 60 > g.scrollTop + g.clientHeight)) g.scrollTop = o.offsetTop - g.clientHeight / 2; }
   const n = SCENES.indexOf(s);
   $('#story').innerHTML = `<button class="icn" data-a="step" data-v="-1" ${n ? '' : 'disabled'} aria-label="Previous moment">${I('back', 22)}</button><button class="stn" data-a="account" aria-label="Open the story"><small>Step ${s.n} of ${SCENES.length}</small><b>${s.title}</b></button><button class="icn" data-a="step" data-v="1" ${n < SCENES.length - 1 ? '' : 'disabled'} aria-label="Next moment" style="transform:scaleX(-1)">${I('back', 22)}</button><button class="pill f" data-a="features">All features</button>`;
   $('#status').innerHTML = `<span>${s.clock}</span><span class="bt"><i></i></span>`;
@@ -338,13 +356,15 @@ const A = {
   sample: () => { const q = hs.set[hs.i]; answer(q.say[Math.min(hs.said.length, q.say.length - 1)]); },
   copy: v => { navigator.clipboard?.writeText(S.bank.find(b => b.id === v).ex).then(() => toast('Copied'), () => toast('Couldn\'t copy')); },
   jump, theme: () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('sl-theme', d.dataset.theme); $('#sheet').hidden ? guide() : X.account(); guide(); },
-  guide: () => { const g = document.body.classList.toggle('g'); store.set('sl-guide', g ? '1' : ''); gt(); },
+  guide: () => { const g = document.body.classList.toggle('g'); store.set('sl-explain', g ? '1' : '0'); gt(); guide(); },
   features: X.features, step: v => { const t = SCENES[SCENES.indexOf(scene()) + +v]; if (t) { jump(t.id); toast(t.tryIt); } },
   feature: v => { const f = FEATS.flatMap(g => g[1]).find(x => x[0] === v); jump(f[4]); if (f[4] !== 'setup' && f[4] !== 'drop') S.joined = true; f[5](); },
   reset: () => { stopMic(); S = blank(); hs = null; closeSheet(); draw(); }
 };
-document.addEventListener('click', e => { if (e.target.id === 'sheet') return closeSheet(); const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset.v); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('mark[data-a]')) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('click', e => { if (e.target.id === 'sheet') { closeSheet(); return guide(); } const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'feature') sheetFeat = { attend: 'attend', explain: 'explain', pulse: 'pulse', viva: 'viva' }[b.dataset.v] || null; else if (ON_SHEET[a]) sheetFeat = ON_SHEET[a]; else if (!b.closest('#sheet')) sheetFeat = null;
+  A[a]?.(b.dataset.v); if (document.body.classList.contains('g') && a !== 'theme') guide(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); guide(); } if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('mark[data-a]')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('input', e => { if (e.target.id === 'hrs') { S.hours = +e.target.value; draw(true); $('#hrs').focus(); } });
 document.addEventListener('change', e => { if (e.target.name === 'board' && e.target.files.length) return L.ownBoard(e.target.files); if (e.target.name === 'pdf' && e.target.files[0]) $('#fn').textContent = e.target.files[0].name; });
 document.addEventListener('submit', async e => {
@@ -367,6 +387,6 @@ Object.assign(L, install({ get S() { return S; }, get live() { return live; }, I
 Object.assign(V, L.V); Object.assign(A, L.A); X.slide = L.X.slide;
 A.askchip = chat;
 const fit = () => $('#device').style.setProperty('--z', Math.min(1, (innerHeight - 28) / 844).toFixed(3)); addEventListener('resize', fit); fit();
-document.body.classList.toggle('g', store.get('sl-guide') === '1' || new URLSearchParams(location.search).has('guide')); gt();
+document.body.classList.toggle('g', new URLSearchParams(location.search).has('guide') || (store.get('sl-explain') !== '0' && !new URLSearchParams(location.search).has('app'))); gt();
 if (store.get('sl-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 const h = location.hash.slice(1); SCENES.some(s => s.id === h) ? jump(h) : draw();

@@ -6,13 +6,13 @@ It is not a Google product. The timetable, course outline and marks scheme are r
 
 ## The story
 
-On a phone, use the bar at the top: the arrows move through the eight steps and **All features** opens any feature directly. A laptop shows the same phone screen. **Show explanation**, at the bottom right, adds the story steps and a short reason for each; adding `?guide` to the link opens it that way.
+On a phone, use the bar at the top: the arrows move through the eight steps and **All features** opens any feature directly. A laptop also shows every feature on the left and a full explanation of the one on screen on the right: the problem, how it works, the evidence, a likely question and its limit. **Hide explanation**, at the bottom right, leaves only the phone. Adding `?app` to the link opens it that way.
 
 | Step | Link | What it shows |
 |---|---|---|
 | 1. The CR (class rep) sets up | `#setup` | **Semester Setup**: timetable, outlines, marks scheme and exam notice become one calendar |
 | 2. Files sort themselves | `#drop` | **WhatsApp Drop**: sorts by content, skips copies, catches date changes, reads the attendance sheet |
-| 3. Arjun missed class today | `#today` | **After-Class Recall**, **Board Merge**, **Explain Here**, **Professor Pulse**, **Lecture Shelf** |
+| 3. Arjun missed class today | `#today` | **Class Notebook**, **Attendance row**, **After-Class Recall**, **Board Merge**, **Explain Here**, **Professor Pulse**, **Lecture Shelf** |
 | 4. Night before the viva | `#viva` | **Viva Simulator** |
 | 5. Group presentation | `#group` | **Squad Teach-Back**: check, split, teach, rehearse |
 | 6. Night before the exam | `#exam` | **Paper Decoder**, **Night-Before Plan**, **Memory Meter** |
@@ -34,6 +34,7 @@ Optional: `GEMINI_MODEL` picks another model. The default is `gemini-3.8-flash`,
 
 ## Files
 
+- `explain.js` the laptop explanations
 - `app.js` screens and actions, `engine.js` memory model and planner, `views.js` class screens, `data.js` and `class.js` sample content
 - `api/gemini.js` server function that holds the key
 - `photos/` the pages used in Semester Setup
