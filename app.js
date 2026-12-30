@@ -210,6 +210,7 @@ const FEATS = [
     ['month', 'history', 'After-Exam Check-in', 'Three questions, no hints, a month later', 'month', () => A.interview()],
     ['handover', 'handover', 'Senior Handover', 'The next batch starts with your notebook', 'next', () => go('handover')]]]];
 X.features = () => sheet(hd('All features') + `<div class="scroll">${FEATS.map(([h, l]) => `<p class="lab">${h}</p>${l.map(([id, ic, n, d]) => `<button class="rt" data-a="feature" data-v="${id}" style="width:100%"><span class="ri">${I(ic, 22)}</span><div><b>${n}</b><small>${d}</small></div>${I('next')}</button>`).join('')}`).join('')}</div>`, true);
+const gt = () => { $('#gt').textContent = document.body.classList.contains('g') ? 'Hide explanation' : 'Show explanation'; };
 const steps = () => SCENES.map(s => `<button class="st blk ${s.id === S.scene ? 'on' : ''}" data-a="jump" data-v="${s.id}" ${s.id === S.scene ? 'aria-current="step"' : ''}><i style="font-style:normal">${s.n}</i><span><b>${s.title}</b><small class="mut">${s.when}</small></span></button>`).join('');
 const tools = () => `<button class="pill f" data-a="features">${I('spark', 19)}All features</button><button class="pill" data-a="theme">${I(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 19)}${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'} mode</button><button class="pill" data-a="reset">${I('reset', 19)}Start over</button>`;
 
@@ -337,6 +338,7 @@ const A = {
   sample: () => { const q = hs.set[hs.i]; answer(q.say[Math.min(hs.said.length, q.say.length - 1)]); },
   copy: v => { navigator.clipboard?.writeText(S.bank.find(b => b.id === v).ex).then(() => toast('Copied'), () => toast('Couldn\'t copy')); },
   jump, theme: () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('sl-theme', d.dataset.theme); $('#sheet').hidden ? guide() : X.account(); guide(); },
+  guide: () => { const g = document.body.classList.toggle('g'); store.set('sl-guide', g ? '1' : ''); gt(); },
   features: X.features, step: v => { const t = SCENES[SCENES.indexOf(scene()) + +v]; if (t) { jump(t.id); toast(t.tryIt); } },
   feature: v => { const f = FEATS.flatMap(g => g[1]).find(x => x[0] === v); jump(f[4]); if (f[4] !== 'setup' && f[4] !== 'drop') S.joined = true; f[5](); },
   reset: () => { stopMic(); S = blank(); hs = null; closeSheet(); draw(); }
@@ -365,5 +367,6 @@ Object.assign(L, install({ get S() { return S; }, get live() { return live; }, I
 Object.assign(V, L.V); Object.assign(A, L.A); X.slide = L.X.slide;
 A.askchip = chat;
 const fit = () => $('#device').style.setProperty('--z', Math.min(1, (innerHeight - 28) / 844).toFixed(3)); addEventListener('resize', fit); fit();
+document.body.classList.toggle('g', store.get('sl-guide') === '1' || new URLSearchParams(location.search).has('guide')); gt();
 if (store.get('sl-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 const h = location.hash.slice(1); SCENES.some(s => s.id === h) ? jump(h) : draw();

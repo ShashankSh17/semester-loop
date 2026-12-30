@@ -6,7 +6,7 @@ It is not a Google product. The timetable, course outline and marks scheme are r
 
 ## The story
 
-On a phone, use the bar at the top: the arrows move through the eight steps and **All features** opens any feature directly. On a laptop, both are on the left.
+On a phone, use the bar at the top: the arrows move through the eight steps and **All features** opens any feature directly. A laptop shows the same phone screen. **Show explanation**, at the bottom right, adds the story steps and a short reason for each; adding `?guide` to the link opens it that way.
 
 | Step | Link | What it shows |
 |---|---|---|
